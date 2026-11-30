@@ -32,12 +32,13 @@ def _partir(page_url):
 
 def test_video_exists(page_url):
     logger.info("(page_url='%s')" % page_url)
-
+    
+    global  response
     url, cabeceras = _partir(page_url)
     cabeceras['Range'] = 'bytes=0-100'
-
+    
     response = httptools.downloadpage(url, headers=cabeceras, **kwargs)
-
+    
     if response.code == 429:
         return False, ("El CDN de vidlink esta limitando las peticiones (429). "
                        "Espera un momento o usa otra fuente.")
@@ -54,6 +55,7 @@ def test_video_exists(page_url):
 
 def get_video_url(page_url, premium=False, user="", password="", video_password=""):
     logger.info("(page_url='%s')" % page_url)
-
+    global  response
+    
     # el enlace va tal cual (ya lleva su Referer y su firma)
     return [["[vidlink] .mp4", page_url]]

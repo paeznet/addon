@@ -14,7 +14,7 @@ kwargs = {'set_tls': True, 'set_tls_min': True, 'retries_cloudflare': 1, 'ignore
 
 def test_video_exists(page_url):
     logger.info("(page_url='%s')" % page_url)
-    global data
+    global data, response
     response = httptools.downloadpage(page_url, **kwargs)
     data = response.data
     if response.code == 404 or "has been deleted" in response.data:

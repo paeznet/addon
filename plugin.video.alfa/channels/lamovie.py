@@ -356,15 +356,15 @@ def findvideos(item):
         return itemlist
     
     for video in content:
-        if not "html?v=1" in video['url']:
+        if not "videoapp" in video['url']:
             url = video['url']
             devuelve = servertools.findvideos(url, True)
             if devuelve:
                 url = devuelve[0][1]
                 server = devuelve[0][2]
-            if "Latino" in video['lang']: video['lang'] = "LAT"
+            lang = video['lang'].split(" - ")
             itemlist.append(Item(channel=item.channel, server=server, url=url, action='play', quality=video['quality'],
-                                 language=video['lang'], infoLabels=item.infoLabels))
+                                 language=get_lang(lang), infoLabels=item.infoLabels))
             # itemlist.append(Item(channel=item.channel, title='%s', url=video['url'], action='play', quality=video['quality'],
                                 # language=video['lang'], infoLabels=item.infoLabels))
     
@@ -395,7 +395,16 @@ def get_lang(lang_ids):
                  "58652":"ingles",
                  "58654":"japones",
                  "58655":"subtitulado",
-                 "58653":"castellano"}
+                 "58653":"castellano",
+                 "58661":"portugues",
+                 "latino":"latino",
+                 "inglés":"ingles",
+                 "ingles":"ingles",
+                 "frances":"frances",
+                 "subtitulado":"VO",
+                 "castellano":"castellano",
+                 "portugues":"portugues",
+                 "japones":"japones"}
     
     for lang_id in lang_ids:
         langs.append(lang_list[str(lang_id)])

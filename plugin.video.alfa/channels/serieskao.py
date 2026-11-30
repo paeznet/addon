@@ -55,7 +55,7 @@ def mainlist(item):
     # itemlist.append(Item(channel=item.channel, title='embed69', action='findvideos', url="https://serieskao.top/pelicula/la-promesa-de-irene-bxKhP7"))
     # itemlist.append(Item(channel=item.channel, title='xupalace', action='findvideos', url="https://serieskao.top/pelicula/no-way-out-2023"))
     
-    itemlist.append(Item(channel=item.channel, title='Todas', action='list_all', url=alfa_urlparse.build_url(host, 'peliculas'),
+    itemlist.append(Item(channel=item.channel, title='Peliculas', action='list_all', url=alfa_urlparse.build_url(host, 'peliculas'),
                          thumbnail=get_thumb('movies', auto=True), type="peliculas"))
     # itemlist.append(Item(channel=item.channel, title='Por Género', action='genres', url=host,
                          # thumbnail=get_thumb('movies', auto=True), type="peliculas"))
@@ -212,8 +212,9 @@ def episodesxseasons(item):
             continue
         infoLabels["episode"] = epi_num
         title = "%sx%s" % (season, epi_num)
-        # La web ya no usa /capitulo/N: ruta canonica /temporada/N/capitulo/M
-        url = "%s/temporada/%s/capitulo/%s" % (base, season, epi_num)
+        # https://serieskao.top/api/episodio/serie/navidades-filipinas-KFSIKM/1/1
+        url = "%s/%s/%s" % (base.replace("/serie/", "/api/episodio/serie/"), season, epi_num)
+        
         itemlist.append(Item(channel=item.channel, title=title, url=url, action='findvideos',
                              infoLabels=infoLabels))
     
@@ -237,7 +238,7 @@ def findvideos(item):
         iframe = soup.find('iframe', src=re.compile(r'/(?:vidurl|embed69)/'))
     if iframe is None:
         return itemlist
-    url = urlparse.urljoin(item.url, (iframe.get('src') or '').strip())
+    url = urlparse.urljoin(host, (iframe.get('src').replace('\\"', '') or '').strip())
     if not url.startswith('http'):
         return itemlist
     

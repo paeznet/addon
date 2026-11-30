@@ -21,17 +21,7 @@ list_language = list(set(IDIOMAS.values()))
 list_quality_movies = ['HD']
 list_quality_tvshow = list_quality_movies
 list_quality = list_quality_movies
-list_servers = [
-    'filemoon',
-    'bigwarp',
-    'bestb',
-    'vidoza',
-    'doodstream',
-    'uqload',
-    'streamwish',
-    'vidmoly',
-    'voe'
-    ]
+list_servers = []
 
 # cf_assistant = "force" if is_alfa_installed() else False
 cf_assistant = False
@@ -94,7 +84,8 @@ finds = {'find': dict([('find', [{'tagOR': ['div'], 'id': ['archive-content']},
          'episode_num': [], 
          'episode_clean': [], 
          'plot': {}, 
-         'findvideos': {'find_all': [{'tag': ['ul'], 'id': re.compile("^container(?:11|22|33)$")}]},
+         'findvideos': dict([('find', [{'tag': ['ul'], 'id': 'playeroptionsul'}]),
+                             ('find_all', [{'tag': ['li']}])]),
          'title_clean': [['(?i)TV|Online|(4k-hdr)|(fullbluray)|4k| - 4k|(3d)|miniserie|\s*\(\d{4}\)', ''],
                          ['[\(|\[]\s*[\)|\]]', '']],
          'quality_clean': [['(?i)proper|unrated|directors|cut|repack|internal|real|extended|masted|docu|super|duper|amzn|uncensored|hulu', '']],
@@ -117,8 +108,8 @@ def mainlist(item):
     
     itemlist = list()
     
-    itemlist.append(Item(channel=item.channel, title='Últimos Episodios', url=alfa_urlparse.build_url(host, 'episodio/'), action='list_all',
-                         thumbnail=get_thumb('new episodes', auto=True), c_type='episodios'))
+    # itemlist.append(Item(channel=item.channel, title='Últimos Episodios', url=alfa_urlparse.build_url(host, 'episodio/'), action='list_all',
+                         # thumbnail=get_thumb('new episodes', auto=True), c_type='episodios'))
     
     itemlist.append(Item(channel=item.channel, title='Series', url=alfa_urlparse.urljoin(host, tv_path), action='list_all',
                          thumbnail=get_thumb('tvshows', auto=True), c_type='series'))
@@ -126,17 +117,20 @@ def mainlist(item):
     itemlist.append(Item(channel=item.channel, title='Peliculas', url=alfa_urlparse.urljoin(host, movie_path), action='list_all',
                          thumbnail=get_thumb('movies', auto=True), c_type='peliculas'))
     
-    itemlist.append(Item(channel=item.channel, title='Castellano', url=alfa_urlparse.build_url(host, 'idioma/castellano/'), action='list_all',
-                         thumbnail=get_thumb('cast', auto=True), c_type='peliculas', extra="CAST"))
+    # itemlist.append(Item(channel=item.channel, title='Castellano', url=alfa_urlparse.build_url(host, 'idioma/castellano/'), action='list_all',
+                         # thumbnail=get_thumb('cast', auto=True), c_type='peliculas', extra="CAST"))
     
-    itemlist.append(Item(channel=item.channel, title='Latino', url=alfa_urlparse.build_url(host, 'idioma/latino/'), action='list_all',
-                         thumbnail=get_thumb('latino', auto=True), c_type='peliculas', extra="LAT"))
+    # itemlist.append(Item(channel=item.channel, title='Latino', url=alfa_urlparse.build_url(host, 'idioma/latino/'), action='list_all',
+                         # thumbnail=get_thumb('latino', auto=True), c_type='peliculas', extra="LAT"))
     
-    itemlist.append(Item(channel=item.channel, title='Subtitulado', url=alfa_urlparse.build_url(host, 'idioma/subtitulado/'), action='list_all',
-                         thumbnail=get_thumb('vose', auto=True), c_type='peliculas', extra="VOSE"))
+    # itemlist.append(Item(channel=item.channel, title='Subtitulado', url=alfa_urlparse.build_url(host, 'idioma/subtitulado/'), action='list_all',
+                         # thumbnail=get_thumb('vose', auto=True), c_type='peliculas', extra="VOSE"))
     
     itemlist.append(Item(channel=item.channel, title='Géneros', action='section', url=host,
                          thumbnail=get_thumb('genres', auto=True), c_type='peliculas'))
+    
+    itemlist.append(Item(channel=item.channel, title="Año", action="anno", url=host, 
+                         thumbnail=get_thumb('year', auto=True), extra='generos'))
     
     itemlist.append(Item(channel=item.channel, title="Buscar...", action="search", url=host,
                          thumbnail=get_thumb("search", auto=True)))
@@ -154,6 +148,20 @@ def section(item):
     itemlist = AlfaChannel.section(item, **kwargs)
     return [i for i in itemlist if "Porno" not in i.title]
 
+
+def anno(item):
+    logger.info()
+    from datetime import datetime
+    
+    itemlist = []
+    
+    now = datetime.now()
+    year = int(now.year)
+    while year >= 1957:
+        itemlist.append(item.clone(title="%s" %year, action="list_all", url= '%sfecha-estreno/%s/page/1/' %(host,year) ))
+        year -= 1
+    
+    return itemlist
 
 def list_all(item):
     logger.info()
@@ -318,66 +326,35 @@ def findvideos(item):
 
 def findvideos_matches(item, matches_int, langs, response, **AHkwargs):
     logger.info()
-    
     matches = []
     
-    soup = AHkwargs.get('soup', '')
-    
-    try:
-        plus18 = soup.find("div", class_="sgeneros").find("a", text="Peliculas Porno +18")
-        if plus18:
-            return matches, langs
-    except Exception:
-        pass
-    
-    servers = {'strmup': 'bestb', 'hqq': '', 'asnwish': 'streamwish', 'hgcloud': 'streamwish',
-               'bysejikuar': 'filemoon', 'vidnest': 'highstream', 'luluvdo': 'lulustream',
-               'luluvid': 'lulustream', }
-    
-    for lang_container in matches_int:
-        language = IDIOMAS.get(lang_container["id"], "VOSE")
-        for elem in lang_container.find_all("li"):
-            elem_json = {}
-            try:
-                
-                lang = language
-                if item.extra and lang != item.extra:
-                    logger.error("{} ({}) != {}".format(lang, IDIOMAS.get(lang, ''), item.extra))
-                    continue
-                else:
-                    logger.error("{} ({}) == {}".format(lang, IDIOMAS.get(lang, ''), item.extra))
-                
-                elem_json['server'] = re.sub(r"\.\w{2,4}", "", elem["data-name"].lower())
-                elem_json['server'] = servers.get(elem_json['server'], elem_json['server'])
-                # if not elem_json['server']: continue
-                elem_json['language'] = language
-                elem_json['url'] = item.url
-                elem_json['title'] = '%s'
-                elem_json['extra'] = elem['data-url']
-                matches.append(elem_json.copy())
-            except Exception:
-                logger.error(elem)
-                logger.error(traceback.format_exc())
-                continue
+    for elem in matches_int:
+        elem_json = {}
+        
+        try:
+            if "trailer" in elem["data-nume"]: continue
+            
+            post = {"action": "doo_player_ajax", "post": elem["data-post"], "nume": elem["data-nume"], "type": elem["data-type"]}
+            
+            elem_json['url'] = item.url
+            if elem.img.get('src', ''):
+                flag = elem.img.get('src', '')
+                lang = scrapertools.find_single_match(flag, '/(\w+).png')
+                elem_json['language'] = IDIOMAS.get(lang, lang)
+            else:
+                lang = elem.span.get_text(strip=True)
+            kwargs['headers'] = {'Referer': item.url}
+            data = AlfaChannel.httptools.downloadpage(alfa_urlparse.build_url(host, 'wp-admin/admin-ajax.php'), post=post,**kwargs).json
+            elem_json['url'] = data["embed_url"]
+        
+        except:
+            logger.error(elem)
+            logger.error(traceback.format_exc())
+
+        if not elem_json.get('url', ''): continue
+        matches.append(elem_json.copy())
     
     return matches, langs
-
-
-def play(item):
-    logger.info()
-    itemlist = list()
-    try:
-        kwargs['headers'] = {'Referer': item.url}
-        kwargs['post'] = {"nombre": item.extra}
-        new_soup = AlfaChannel.create_soup(alfa_urlparse.build_url(host, 'wp-content/themes/dooplayorig123/inc/encriptar.php'), **kwargs)
-        
-        url = new_soup.iframe["src"]
-        itemlist.append(item.clone(url=url, server=""))
-        itemlist = servertools.get_servers_itemlist(itemlist)
-    except Exception:
-        logger.error(traceback.format_exc())
-    
-    return itemlist
 
 
 def actualizar_titulos(item):

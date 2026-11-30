@@ -77,11 +77,12 @@ def lista(item):
     itemlist = []
     data = httptools.downloadpage(item.url, canonical=canonical).data
     data = re.sub(r"\n|\r|\t|&nbsp;|<br>|<br/>", "", data)
-    patron = '<a class="item__main" href="/([^"]+)/" title="([^"]+)".*?'
+    patron = '<a class="item__main" href="/([^"]+)/".*?'
     patron += '(?:data-src|src)="([^"]+)".*?'
+    patron += 'alt="([^"]+)".*?'
     patron += '<div class="item__counter">([^<]+)<'
     matches = re.compile(patron,re.DOTALL).findall(data)
-    for scrapedurl,scrapedtitle,scrapedthumbnail,time in matches:
+    for scrapedurl,scrapedthumbnail,scrapedtitle,time in matches:
         title = "[COLOR yellow]%s[/COLOR] %s" % (time, scrapedtitle)
         if not scrapedthumbnail.startswith("https"):
             thumbnail = "http:%s" % scrapedthumbnail
@@ -119,12 +120,14 @@ def findvideos(item):
 def play(item):
     logger.info()
     itemlist = []
-    url = alfa_urlparse.build_url(host, 'api/video-info')
+    
+    post_url = alfa_urlparse.build_url(host, 'api/video-info')
     headers = {"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"}
-    data = httptools.downloadpage(url, post=item.url, headers=headers, canonical=canonical).data
+    data = httptools.downloadpage(post_url, post=item.url, headers=headers, canonical=canonical).data
     data = re.sub(r"\n|\r|\t|&nbsp;|<br>|<br/>", "", data)
     JSONData = json.load(data)
-    for cat in  JSONData["sources"]:
+    
+    for cat in  JSONData['playerData']["sources"]:
         url = cat["src"]
         quality = cat["quality"]
         if not url.startswith("https"):

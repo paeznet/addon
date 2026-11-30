@@ -26,7 +26,8 @@ host = "https://krakenfiles.com"
 def test_video_exists(page_url):
     logger.info("(page_url='%s')" % page_url)
     
-    global data
+    global data, response
+    
     response = httptools.downloadpage(page_url, **kwargs)
     data = response.data
     
@@ -39,6 +40,7 @@ def get_video_url(page_url, premium=False, user="", password="", video_password=
     logger.info("(page_url='%s')" % page_url)
     video_urls = []
     
+    global data, response
     headers = httptools.default_headers.copy()
     soup = BeautifulSoup(data, "html5lib", from_encoding="utf-8")
     if soup.video.source:

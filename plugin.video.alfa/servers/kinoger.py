@@ -18,6 +18,8 @@ from platformcode import logger
 KEY = b'\x6b\x69\x65\x6d\x74\x69\x65\x6e\x6d\x75\x61\x39\x31\x31\x63\x61'
 IV = b'\x31\x32\x33\x34\x35\x36\x37\x38\x39\x30\x6f\x69\x75\x79\x74\x72'
 
+kwargs = {'set_tls': True, 'set_tls_min': True, 'retries_cloudflare': 1, 'ignore_response_code': True, 'cf_assistant': False, 'timeout': 20}
+
 
 def _url_api(page_url):
     """Devuelve la url de la API y el origen del reproductor.
@@ -43,10 +45,10 @@ def _url_api(page_url):
 
 def test_video_exists(page_url):
     logger.info("(page_url='%s')" % page_url)
-    global data
+    global data, response
 
     url_api, _host = _url_api(page_url)
-    response = httptools.downloadpage(url_api)
+    response = httptools.downloadpage(url_api, **kwargs)
     data = response.data
     if response.code == 404:
         return False,  "[%s] El fichero no existe o ha sido borrado" % page_url

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 #------------------------------------------------------------
+import re
 from core import urlparse as alfa_urlparse
 from platformcode import config, logger
 from core import scrapertools
@@ -55,7 +56,6 @@ def categorias(item):
     soup = create_soup(item.url)
     matches = soup.find_all('div', class_='video-block-cat')
     for elem in matches:
-        logger.debug(elem)
         url = elem.a['href']
         title = elem.find('span', class_='title').text.strip()
         if elem.img.get("src", ""):
@@ -94,7 +94,7 @@ def lista(item):
         url = elem.find('a', class_='infos')['href']
         title = elem.find('a', class_='infos')['title']
         thumbnail = elem.img['data-src']
-        time = elem.find('span', class_='duration').text.strip()
+        time = elem.find('span', class_='duration').text.strip() if elem.find('span', class_='duration') else ''
         quality = elem.find('span', class_='is-hd')
         if quality:
             title = "[COLOR yellow]%s[/COLOR] [COLOR red]HD[/COLOR] %s" % (time,title)
@@ -117,22 +117,52 @@ def lista(item):
 def findvideos(item):
     logger.info()
     itemlist = []
-    itemlist.append(Item(channel=item.channel, action="play", title= "%s", contentTitle = item.title, url=item.url))
-    itemlist = servertools.get_servers_itemlist(itemlist, lambda i: i.title % i.server.capitalize())
-    return itemlist
+    soup = create_soup(item.url)
+    url = soup.iframe['src']
+    if "/player-x.php?q=" in url:
+        import base64
+        url = scrapertools.find_single_match(url, "q=([^']+)")
+        url_decode = base64.b64decode(url).decode('utf-8')
+        url_decode = urlparse.unquote(url_decode)
+        
+        patron = 'src="([^"]+)" label="(\d+p)"'
+        matches = scrapertools.find_multiple_matches(url_decode, patron)
+        for url, quality in matches:
+            url = url.replace("%2F", "/").replace("#038;", "")
+            url += "|Referer=%s/" % host
+            itemlist.append(['[12milf] %s' %quality, url])
+    return itemlist[::-1]
 
 
 def play(item):
     logger.info()
     itemlist = []
     soup = create_soup(item.url)
+    
+    if soup.find_all('a', href=re.compile("/actor/[A-z0-9-]+(?:/|)")):
+        pornstars = soup.find_all('a', href=re.compile("/actor/[A-z0-9-]+(?:/|)"))
+        for x, value in enumerate(pornstars):
+            pornstars[x] = value.get_text(strip=True)
+        pornstar = ' & '.join(pornstars)
+        pornstar = "[COLOR cyan] %s" %pornstar
+        lista = item.contentTitle.split('[/COLOR]')
+        if "[COLOR red]" in item.contentTitle:
+            lista.insert (2, pornstar)
+        else:
+            lista.insert (1, pornstar)
+        item.contentTitle = '[/COLOR]'.join(lista)
+    
     url = soup.iframe['src']
     if "/player-x.php?q=" in url:
         import base64
         url = scrapertools.find_single_match(url, "q=([^']+)")
-        url = base64.b64decode(url).decode('utf-8')
-        url = urlparse.unquote(url)
-        url = scrapertools.find_single_match(url, '<(?:iframe|source) src="([^"]+)"')
-    itemlist.append(Item(channel=item.channel, action="play", title= "%s", contentTitle = item.title, url=url))
-    itemlist = servertools.get_servers_itemlist(itemlist, lambda i: i.title % i.server.capitalize())
-    return itemlist
+        url_decode = base64.b64decode(url).decode('utf-8')
+        url_decode = urlparse.unquote(url_decode)
+        
+        patron = 'src="([^"]+)" label="(\d+p)"'
+        matches = scrapertools.find_multiple_matches(url_decode, patron)
+        for url, quality in matches:
+            url = url.replace("%2F", "/").replace("#038;", "")
+            url += "|Referer=%s/" % host
+            itemlist.append(['[12milf] %s' %quality, url])
+    return itemlist[::-1]

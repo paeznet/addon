@@ -8,15 +8,23 @@ from core import scrapertools
 from lib import jsunpack
 from platformcode import logger
 
+kwargs = {'set_tls': True, 'set_tls_min': True, 'retries_cloudflare': 0, 'ignore_response_code': True, 
+          'timeout': 5, 'cf_assistant': False}
+
 def test_video_exists(page_url):
-    data = httptools.downloadpage(page_url).data
+    logger.info("(page_url='%s')" % page_url)
+    global data, response
+    response = httptools.downloadpage(page_url, **kwargs)
+    data = response.data
+    data = re.sub(r"\n|\r|\t|\s{2}", "", data)
     if data == "File was deleted" or data == '':
         return False, "[mp4upload] El video ha sido borrado"
 
 
 def get_video_url(page_url, premium=False, user="", password="", video_password=""):
     logger.info("(page_url='%s')" % page_url)
-    data = re.sub(r"\n|\r|\t|\s{2}", "", httptools.downloadpage(page_url).data)
+    global data, response
+    # data = re.sub(r"\n|\r|\t|\s{2}", "", httptools.downloadpage(page_url).data)
     if "p.a.c.k.e.r" in data:
         match = scrapertools.find_single_match(data, "<script type='text/javascript'>(.*?)</script>")
         data = jsunpack.unpack(match)

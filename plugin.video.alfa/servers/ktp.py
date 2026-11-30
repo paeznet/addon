@@ -114,6 +114,7 @@ def _generar_mp4(page_url, data):
 
 def test_video_exists(page_url):
     logger.info("(page_url='%s')" % page_url)
+    global data, host, license_code, response
     
     response = httptools.downloadpage(page_url, **kwargs)
     if response.code == 404 \
@@ -125,8 +126,7 @@ def test_video_exists(page_url):
     or "is no longer available" in response.data\
     or "Embed Player Error" in response.data:
         return False, "[ktplayer] El fichero no existe o ha sido borrado"
-    
-    global data, host, license_code
+
     data = response.data
     
     host = alfa_urlparse.build_url(alfa_urlparse.urlunsplit(('https', u'{}'.format(scrapertools.get_domain_from_url(page_url)), "", "", "")), '/')
@@ -140,7 +140,7 @@ def get_video_url(page_url, premium=False, user="", password="", video_password=
     video_urls = []
     invert = ""
     url = ""
-    global data, host, license_code
+    global data, host, license_code, response
 
     # 1) Si la pagina usa generate_mp4 (porndupe, porngrey), las URLs que funcionan salen de OK.RU.
     #    Es ADITIVO: si no hay generate_mp4 o falla, se sigue por el camino de siempre.
@@ -197,9 +197,11 @@ def get_video_url(page_url, premium=False, user="", password="", video_password=
             if not "analdin" in url and not "sunporno" in url and not "theyarehuge" in url:
                 url = alfa_urlparse.add_url_headers(url, {'Referer': u'{}'.format(host)})
             if "sunporno" in url or "theyarehuge" in url:
-                url = httptools.downloadpage(url, follow_redirects=False, only_headers=True, **kwargs).headers.get("location", "")
+                response = httptools.downloadpage(url, follow_redirects=False, only_headers=True, **kwargs)
+                url = response.headers.get("location", "")
                 if "theyarehuge" in url:
-                    url = httptools.downloadpage(url, follow_redirects=False, only_headers=True, **kwargs).headers.get("location", "")
+                    response = httptools.downloadpage(url, follow_redirects=False, only_headers=True, **kwargs)
+                    url = response.headers.get("location", "")
             video_urls.append(['[ktplayer] %s' % quality, url])
         
         if "lq" in quality.lower() or "high" in quality.lower() or "low" in quality.lower():
@@ -220,7 +222,8 @@ def get_video_url(page_url, premium=False, user="", password="", video_password=
     if not url:
         url = scrapertools.find_single_match(data, '(?:video_url|video_alt_url|video_alt_url[0-9]*):\s*(?:\'|")([^\,]+)(?:\'|").*?')
         if "allclassic.porn" in url:
-            url = httptools.downloadpage(url, follow_redirects=False, only_headers=True, **kwargs).headers.get("location", "")
+            response = httptools.downloadpage(url, follow_redirects=False, only_headers=True, **kwargs)
+            url = response.headers.get("location", "")
         if "allclassic.porn" not in url:
             url = alfa_urlparse.add_url_headers(url, {'Referer': u'{}'.format(host)})
         

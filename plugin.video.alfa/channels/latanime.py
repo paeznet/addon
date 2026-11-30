@@ -55,7 +55,8 @@ normalize_pattern = '(?i)\s+(?:\(|)(iii|ii|iv' \
                                  +'|first season|second season|third season|fourth season)(?:\)|)'
 lang_pattern = '(?i)(?:\sLatino|\sCastellano|\s1080p|\sCatal(a|á)n|)(?:\s\+\sOva|)(?:\s-\sCapitulo\s\d+|)'
 
-finds = {'find': dict([('find_all', [{'tag': ['div'], 'class': ['col-md-4 col-lg-3 col-xl-2 col-6 my-3']}])]), 
+finds = {'find': {'find_all': [{'tag': ['article']}]},     #'id': re.compile(r"^browse_\d+")}]},
+        # {'find': dict([('find_all', [{'tag': ['div'], 'class': ['col-md-4 col-lg-3 col-xl-2 col-6 my-3']}])]), 
          'categories': dict([('find_all', [{'tag': ['select'], 'class': ['form-select'], '@POS': [0], '@DO_SOUP': True},
                              {'tag': ['option']}])]),
          'search': {}, 
@@ -104,8 +105,8 @@ def mainlist(item):
     itemlist.append(Item(channel=item.channel, title='Últimos Episodios', url=host, action='list_all',
                          thumbnail=get_thumb('new episodes', auto=True), c_type='episodios'))
 
-    itemlist.append(Item(channel=item.channel, title='Últimos Animes', url=host, action='list_all',
-                         thumbnail=get_thumb('newest', auto=True), c_type='novedades'))
+    # itemlist.append(Item(channel=item.channel, title='Últimos Animes', url=host, action='list_all',
+                         # thumbnail=get_thumb('newest', auto=True), c_type='novedades'))
     
     itemlist.append(Item(channel=item.channel, title='En Emisión', url=alfa_urlparse.build_url(host, 'emision', query='p=1'), action='list_all',
                          thumbnail=get_thumb('on air', auto=True), c_type='series'))
@@ -199,7 +200,8 @@ def list_all_matches(item, matches_int, **AHkwargs):
         try:
             if item.c_type == 'episodios':
                 try:
-                    ext = elem.find("h2", class_="mt-3").get_text(strip=True)
+                    title = elem.find("h3") or elem.find("h2")
+                    ext = title.get_text(strip=True)
                     episode, elem_json['title'] = ext.split(' - ', 1)
                     episode = episode.replace('Episodio ', '')
                     elem_json['episode'] = int(episode or 1)
@@ -210,10 +212,12 @@ def list_all_matches(item, matches_int, **AHkwargs):
                     continue
                 elem_json['mediatype'] = 'episode'
             else:
-                if item.c_type == 'novedades':
-                    elem_json['title'] = elem.find("h3").get_text(strip=True)
-                else:
-                    elem_json['title'] = elem.find("h3", class_="my-1").get_text(strip=True)
+                title = elem.find("h3") or elem.find("h2")
+                elem_json['title'] = title.get_text(strip=True)
+                # if item.c_type == 'novedades':
+                    # elem_json['title'] = elem.find("h3").get_text(strip=True)
+                # else:
+                    # elem_json['title'] = elem.find("h2").get_text(strip=True)
                 info = elem.find("span", class_="opacity-75")
                 if info and re.search('(?i)Pel[i|í]cula', info.get_text(strip=True)):
                     elem_json['mediatype'] = 'movie'

@@ -29,6 +29,7 @@ def _partir(page_url):
 
 def test_video_exists(page_url):
     logger.info("(page_url='%s')" % page_url)
+    global response
 
     if page_url.startswith('vidsrc://'):
         # el canal no pudo descifrar los enlaces (sin pywasm y sin asistente): el aviso se da

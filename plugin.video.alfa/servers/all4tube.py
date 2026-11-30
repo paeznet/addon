@@ -24,7 +24,7 @@ server = "all4tube"
 
 def test_video_exists(page_url):
     logger.info("(page_url='%s')" % page_url)
-    global data
+    global data, response
     
     id = scrapertools.find_single_match(page_url, '/e/([a-z0-9]+)')
     logger.debug(id)
@@ -44,9 +44,7 @@ def get_video_url(page_url, premium=False, user="", password="", video_password=
     try:
         # packed = scrapertools.find_single_match(data, "text/javascript'>(eval.*?)\s*</script>")
         packed = scrapertools.find_single_match(data, 'p,a,c,k,e,d.*?</script>')
-        logger.debug(packed)
         unpacked = jsunpack.unpack(packed)
-        logger.debug(unpacked)
         # m3u8_source = scrapertools.find_single_match(unpacked, '\{(?:file|"hls\d+"):"([^"]+)"\}')
         m3u8_source = scrapertools.find_single_match(unpacked, '(?:file|"hls2"|src):"([^"]+)"')
         

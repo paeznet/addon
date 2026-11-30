@@ -22,7 +22,7 @@ kwargs = {'set_tls': None, 'set_tls_min': False, 'retries_cloudflare': 1, #'forc
 
 def test_video_exists(page_url):
     logger.info("(page_url='%s')" % page_url)
-    global data, host, server
+    global data, host, server, response
     
     domain = scrapertools.get_domain_from_url(page_url)
     host = alfa_urlparse.urlunsplit(('https', u'{}'.format(domain), "", "", ""))
@@ -49,6 +49,7 @@ def test_video_exists(page_url):
 def get_video_url(page_url, premium=False, user="", password="", video_password=""):
     logger.info("url=" + page_url)
     video_urls = []
+    global response
     try:
         # packed = scrapertools.find_single_match(data, "text/javascript'>(eval.*?)\s*</script>")
         packed = scrapertools.find_single_match(data, 'p,a,c,k,e,d.*?</script>')
@@ -60,8 +61,8 @@ def get_video_url(page_url, premium=False, user="", password="", video_password=
             video_urls.append(['[%s] m3u' %server, m3u8_source])
         
         elif "master.m3u8" in m3u8_source:
-            datos = httptools.downloadpage(m3u8_source, **kwargs).data
-            
+            response = httptools.downloadpage(m3u8_source, **kwargs)
+            datos = response.data
             if sys.version_info[0] >= 3 and isinstance(datos, bytes):
                 datos = "".join(chr(x) for x in bytes(datos))
             

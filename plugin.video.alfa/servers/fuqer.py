@@ -22,7 +22,7 @@ kwargs = {'set_tls': None, 'set_tls_min': False, 'retries_cloudflare': 5, 'ignor
 def test_video_exists(page_url):
     logger.info("(page_url='%s')" % page_url)
     
-    global host, server, data
+    global host, server, data, response
     
     domain = scrapertools.get_domain_from_url(page_url)
     host = alfa_urlparse.urlunsplit(('https', u'{}'.format(domain), "", "", ""))
@@ -40,7 +40,7 @@ def get_video_url(page_url, video_password):
     logger.info("(page_url='%s')" % page_url)
     video_urls = []
     
-    global host, server, data
+    global host, server, data, response
     
     
     if "dump" in server:
@@ -55,7 +55,8 @@ def get_video_url(page_url, video_password):
         secure = "%s/secure_link.php?path=%s&ttl=%s|Referer=%s/" %(host, media, tempo, host)
         
     
-    datos = httptools.downloadpage(secure, **kwargs).data
+    response = httptools.downloadpage(secure, **kwargs)
+    datos = response.data
     
     datos = json.loads(datos)
     if isinstance(datos, str):

@@ -30,6 +30,7 @@ def get_video_url(page_url, premium=False, user="", password="", video_password=
     video_urls = []
     ext = '.mp4'
     
+    global data, response
     packed = scrapertools.find_single_match(data, r'(eval.*?)</script>')
     unpacked = jsunpack.unpack(packed)
     # mixdrop like to change var name very often, hoping that will catch every

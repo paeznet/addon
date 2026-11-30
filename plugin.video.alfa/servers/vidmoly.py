@@ -30,30 +30,31 @@ patrones_url = [r'\{file:"([^"]+)"\}.*?label:\s"([^"]+)"', r'\{\s*file:\s*\'([^\
 #
 
 def test_video_exists(page_url):
-    global data, response
-
     logger.info("(page_url='%s')" % page_url)
+    
+    global data, response
     response = httptools.downloadpage(page_url, timeout=10, **kwargs)
     data = response.data
-
+    
     if response.code == 403:
         return False, "[vidmoly] Error"
     if response.code in [404, 400, 429] or "/notice.php" in data:
         return False, "[vidmoly] El archivo no existe o ha sido borrado"
     if not response.sucess:
         return False, "[vidmoly] Error"
-
+    
     for patron in patrones_url:
         if "&asn=0'" in str(scrapertools.find_single_match(data, patron)):
             response.proxy__ = ''
             break
-
+    
     return True, ""
 
 
 def get_video_url(page_url, premium=False, user="", password="", video_password=""):
-    global data
-
+    logger.info("(page_url='%s')" % page_url)
+    global data, response
+    
     domains_alt = ["\/\/transit-", "\/\/box-[^\/]+\/hls\d+\/"]
     url_alt = "biz/embed-"
     cf_challenges_list = ["https://challenges.cloudflare.com", "https://www.google.com/recaptcha/api2/anchor?"]

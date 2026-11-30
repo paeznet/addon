@@ -8,20 +8,18 @@ from core import urlparse
 from platformcode import logger
 from bs4 import BeautifulSoup
 
-kwargs = {
-    "set_tls": None,
-    "set_tls_min": False,
-    "retries_cloudflare": 1,
-    "ignore_response_code": True,
-    "cf_assistant": False,
-}
+
+kwargs = {'set_tls': None, 'set_tls_min': False, 'retries_cloudflare': 1, 'ignore_response_code': True, 
+          'timeout': 5, 'cf_assistant': False}
 
 
 def test_video_exists(page_url):
     logger.info("(page_url='%s')" % page_url)
     
-    global data, host, server
-    data = httptools.downloadpage(page_url, **kwargs).data
+    global data, host, server, response
+    
+    response = httptools.downloadpage(page_url, **kwargs)
+    data = response.data
     domain = scrapertools.get_domain_from_url(page_url)
     host = alfa_urlparse.urlunsplit(('https', u'{}'.format(domain), "", "", ""))
     server = domain.split(".")[-2]
@@ -36,7 +34,7 @@ def get_video_url(page_url, video_password):
     logger.info("(page_url='%s')" % page_url)
     video_urls = []
     
-    global data, host, server
+    global data, host, server, response
     
     if "var sources =" in data:
         patron = '"src":"([^"]+)","desc":"(\d+p)"'

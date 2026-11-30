@@ -9,6 +9,7 @@ kwargs = {'set_tls': True, 'set_tls_min': True, 'retries_cloudflare': 0, 'ignore
 
 
 def test_video_exists(page_url):
+    global response
     logger.info("(page_url='%s')" % page_url)
 
     invaid_url ="No se ha encontrado un enlace. " \
