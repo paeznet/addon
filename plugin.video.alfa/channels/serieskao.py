@@ -165,7 +165,9 @@ def seasons(item):
         season = scrapertools.find_single_match(elem.text, r'\d+')
         if not season:
             continue
-        infoLabels["season"] = season
+        # Kodi 20+ exige int en season/episode (InfoTagVideo.setSeason): si se
+        # pasa una cadena lanza "TypeError: an integer is required (got type str)"
+        infoLabels["season"] = int(season)
         itemlist.append(Item(channel=item.channel, title="Temporada %s" %season, url=item.url, action='episodesxseasons',
                              infoLabels=infoLabels))
     
@@ -205,15 +207,18 @@ def episodesxseasons(item):
         return itemlist
     
     base = item.url.split('#')[0].rstrip('/')
+    tipo = "anime" if "/anime/" in base else "serie"
+    base_api = base.replace("/%s/" % tipo, "/api/episodio/%s/" % tipo, 1)
     for elem in div.find_all('a'):
         url = elem.get('href', '')
         epi_num = elem.get('data-episode') or scrapertools.find_single_match(url, r'#s\d+-e(\d+)')
         if not epi_num:
             continue
-        infoLabels["episode"] = epi_num
+        # Kodi 20+ exige int en season/episode (InfoTagVideo.setEpisode): si se
+        # pasa una cadena lanza "TypeError: an integer is required (got type str)"
+        infoLabels["episode"] = int(scrapertools.find_single_match(str(epi_num), r'\d+') or 0)
         title = "%sx%s" % (season, epi_num)
-        # https://serieskao.top/api/episodio/serie/navidades-filipinas-KFSIKM/1/1
-        url = "%s/%s/%s" % (base.replace("/serie/", "/api/episodio/serie/"), season, epi_num)
+        url = "%s/%s/%s" % (base_api, season, epi_num)
         
         itemlist.append(Item(channel=item.channel, title=title, url=url, action='findvideos',
                              infoLabels=infoLabels))

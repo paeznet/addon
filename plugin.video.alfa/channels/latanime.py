@@ -55,8 +55,7 @@ normalize_pattern = '(?i)\s+(?:\(|)(iii|ii|iv' \
                                  +'|first season|second season|third season|fourth season)(?:\)|)'
 lang_pattern = '(?i)(?:\sLatino|\sCastellano|\s1080p|\sCatal(a|á)n|)(?:\s\+\sOva|)(?:\s-\sCapitulo\s\d+|)'
 
-finds = {'find': {'find_all': [{'tag': ['article']}]},     #'id': re.compile(r"^browse_\d+")}]},
-        # {'find': dict([('find_all', [{'tag': ['div'], 'class': ['col-md-4 col-lg-3 col-xl-2 col-6 my-3']}])]), 
+finds = {'find': dict([('find_all', [{'tag': ['div'], 'class': ['col-md-4 col-lg-3 col-xl-2 col-6 my-3']}])]),
          'categories': dict([('find_all', [{'tag': ['select'], 'class': ['form-select'], '@POS': [0], '@DO_SOUP': True},
                              {'tag': ['option']}])]),
          'search': {}, 
@@ -172,18 +171,18 @@ def section_matches(item, matches_int, **AHkwargs):
 
 def list_all(item):
     logger.info()
-
+    
     findS = finds.copy()
-
+    
     if item.c_type == 'episodios':
         findS['find'] = dict([('find_all', [{'tag': ['div'], 'class': ['col-6 col-md-6 col-lg-3 mb-3']}])])
         findS['controls']['cnt_tot'] = 36
-
+    
     if item.c_type == 'novedades':
         findS['find'] = dict([('find', [{'tag': ['ul'], 'class': ['ps-0 row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-5 row-cols-xl-6 row-cols-xxl-6']}]), 
                               ('find_all', [{'tag': ['li'], 'class': ['col mb-4 ficha_efecto']}])])
         findS['controls']['cnt_tot'] = 10
-
+    
     return AlfaChannel.list_all(item, matches_post=list_all_matches, generictools=True, finds=findS, **kwargs)
 
 
@@ -284,11 +283,11 @@ def episodios(item):
 
 def episodesxseason(item, **AHkwargs):
     logger.info()
-
+    
     """ Aquí le decimos a qué función tienen que saltar para las películas de un solo vídeo """
     kwargs['matches_post_get_video_options'] = findvideos
     soup = AHkwargs.get('soup', '')
-
+    
     return AlfaChannel.episodes(item, data=soup, matches_post=episodesxseason_matches, **kwargs)
 
 

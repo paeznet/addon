@@ -24,10 +24,12 @@ list_servers = AlfaChannelHelper.LIST_SERVERS_A
 
 ###             NO TIENE FOTOS LA WEB
 
+
 # forced_proxy_opt = 'ProxySSL'
 
 # https://tubxporn.xxx  https://pornky.com  https://pornktube.tv  https://wwv.joysporn.sex/
 # https://www.pornky.club/ https://www.pornktube.club/  https://tubxporn.club/ https://joysporn.club/
+# https://www.tubxporn.com/  https://pornky.com/  https://joysporn.com/
 
 ########    Checking your browser
 cf_assistant = True if is_alfa_installed() else False
@@ -42,7 +44,7 @@ canonical = {
              'host_black_list': ["https://www.pornktube.club/", "https://vwv.pornktube.com/", "https://pornktube.tv", "https://wwv.pornktube.com/"], 
              # 'set_tls': True, 'set_tls_min': True, 'retries_cloudflare': 1, 'forced_proxy_ifnot_assistant': forced_proxy_opt, 'cf_assistant': False, 
              # 'CF': False, 'CF_test': False, 'alfa_s': True
-
+             
              'set_tls': True, 'set_tls_min': True, 'forced_proxy_ifnot_assistant': forced_proxy_opt, 'cf_assistant': cf_assistant, 
              'cf_assistant_ua': True, 'cf_assistant_get_source': True if cf_assistant == 'force' else False, 
              'cf_no_blacklist': True, 'cf_removeAllCookies': False if cf_assistant == 'force' else True,
@@ -130,6 +132,10 @@ def findvideos(item):
     return AlfaChannel.get_video_options(item, item.url, data='', matches_post=None, 
                                          verify_links=False, findvideos_proc=True, **kwargs)
 
+
+# div data-c="90f5800c91f919ec723c13e463764123;1080p;1487250;191;12114;1796226365;uHqM73WAhUcogHqOH0SyvA;d3">FULL HD 1080p</div>
+
+# https://d3.vstor.top/whlvid/1796226391/SyfDwitZCg8pUIVewY1KOw/15000/15978/15978_1080p.mp4/15978_1080p.mp4
 
 def search(item, texto, **AHkwargs):
     logger.info()

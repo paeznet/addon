@@ -15,3 +15,11 @@ plugin.video.alfa/channels/okxxx.py
 **/.syncmetadata
 
 plugin.video.alfa/lib/unshortenit.py
+
+plugin.video.alfa/videolibrary_service.py
+
+plugin.video.alfa/core/proxytools.py
+
+plugin.video.alfa/core/proxytools_py3.py
+
+plugin.video.alfa/core/proxytools_py3_3_06.py

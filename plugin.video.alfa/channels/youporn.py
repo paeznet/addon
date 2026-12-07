@@ -14,6 +14,11 @@ from AlfaChannelHelper import DictionaryAdultChannel
 from AlfaChannelHelper import re, traceback, time, base64, xbmcgui
 from AlfaChannelHelper import Item, servertools, scrapertools, jsontools, get_thumb, config, logger, filtertools, autoplay
 
+if PY3:
+    from core.proxytools_py3 import thumbproxy_register_context,thumbproxy_url
+else:
+    from core.proxytools import thumbproxy_register_context,thumbproxy_url
+
 IDIOMAS = AlfaChannelHelper.IDIOMAS_A
 list_language = list(set(IDIOMAS.values()))
 list_quality_movies = AlfaChannelHelper.LIST_QUALITY_MOVIES_A
@@ -101,6 +106,20 @@ def section_matches(item, matches_int, **AHkwargs):
     
     findS = AHkwargs.get('finds', finds)
     
+    
+    _UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+           '(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36')
+
+    # Llamada opcional para establecer un contexto común para todo el bloque
+    thumbproxy_register_context(
+        context_id=canonical['channel'],
+        headers={'User-Agent': True or _UA},    # True toma la UA por defecto de Alfa
+        proxies=None,                           # Si es ProxyDirect, para proxies HTTP o sockt5
+        proxy_type='ProxyDirect'                # ProxyDirect para proxies TOR (sockt5) o HTTP.
+                                                # "ProxyWeb:croxyproxy.com" para ProxyWeb.  Si el dominio está bloqueado y en la lista
+                                                # de proxies, tomará por defecto primero ProxyTOR, si no, ProxyWeb
+    )
+    
     for elem in matches_int:
         elem_json = {}
         try:
@@ -108,9 +127,22 @@ def section_matches(item, matches_int, **AHkwargs):
             elem_json['url'] = elem.get("href", '') or elem.a.get("href", '')
             elem_json['title'] = (elem.img.get('alt', '') if elem.img else '') \
                                                    or elem.a.get_text(strip=True)
-            if elem.img: elem_json['thumbnail'] = elem.img.get('data-thumb_url', '') or elem.img.get('data-original', '') \
-                                                                                     or elem.img.get('data-src', '') \
-                                                                                     or elem.img.get('src', '')
+            elem_json['thumbnail'] = ''
+            if elem.img:
+                elem_json['thumbnail'] = _clean_thumb(elem.img.get('data-thumb_url', '') \
+                                                   or elem.img.get('data-poster', '') \
+                                                   or elem.img.get('data-src', '') \
+                                                   or elem.img.get('data-original', '') \
+                                                   or elem.img.get('src', ''))
+            if _needs_referer(elem_json['thumbnail']):
+                elem_json['thumbnail'] = thumbproxy_url(
+                    elem_json['thumbnail'],
+                    context_id=canonical['channel'], # Si se ha llamdo a thumbproxy_register_context(), debe coinicdir el context_id, sino "direct"
+                    #headers={'User-Agent': True or _UA}    # opcional si se ha especificado en thumbproxy_register_context()
+                    referer=host,
+                    #proxies=None,                   # opcional. Se puede especificar en thumbproxy_register_context()
+                    #proxy_type='ProxyDirect'        # opcional. Se puede especificar en thumbproxy_register_context()
+                )
             if elem.find(['span', 'div'], class_=['videoCount', 'video-count', 'channel-videos']):
                 elem_json['cantidad'] = elem.find(['span', 'div'], class_=['videoCount', 'video-count', 'channel-videos']).get_text(strip=True)
             elif elem.find(string=re.compile(r"(?i)vídeos|videos|movies")):
@@ -154,9 +186,18 @@ def list_all_matches(item, matches_int, **AHkwargs):
         try:
             elem_json['url'] = elem.a.get('href', '')
             elem_json['title'] = elem.img.get('alt', '')
-            elem_json['thumbnail'] = elem.img.get('data-original', '') \
-                                     or elem.img.get('data-src', '') \
-                                     or elem.img.get('src', '')
+            elem_json['thumbnail'] = _clean_thumb(elem.img.get('data-poster', '') \
+                                               or elem.img.get('data-src', '') \
+                                               or elem.img.get('data-original', '') \
+                                               or elem.img.get('src', ''))
+            # Ejemplo práctico sin Context
+            if _needs_referer(elem_json['thumbnail']):
+                elem_json['thumbnail'] = thumbproxy_url(
+                    elem_json['thumbnail'],
+                    context_id='direct',
+                    headers={'User-Agent': True},
+                    referer=host
+                )
             elem_json['stime'] = elem.find(class_='video-duration').get_text(strip=True) if elem.find(class_='video-duration') else ''
             elem_json['quality'] = elem.find(class_='video-best-resolution').get_text(strip=True) if elem.find(class_='video-best-resolution')  else ''
             pornstars = elem.find_all('a', href=re.compile(r"/pornstar/[a-z0-9-]+/"))
@@ -231,3 +272,24 @@ def search(item, texto, **AHkwargs):
         for line in sys.exc_info():
             logger.error("%s" % line)
         return []
+
+
+def _needs_referer(url):
+    """Solo el CDN firmado de ypncdn exige cabecera Referer."""
+    netloc = alfa_urlparse.urlparse(url).netloc.lower()
+    return netloc.startswith('pix-') or 'pix-cdn' in netloc
+
+
+def _clean_thumb(url):
+    """Devuelve la url de la imagen sin sufijos '|' ni placeholders."""
+    url = (url or '').strip()
+    if not url or url.startswith('data:'):
+        return ''
+
+    if url.startswith('//'):
+        url = 'https:' + url
+    elif url.startswith('/'):
+        url = alfa_urlparse.urljoin(host, url)
+
+    url = url.split('|')[0].strip()
+    return url if url.startswith('http') else ''
