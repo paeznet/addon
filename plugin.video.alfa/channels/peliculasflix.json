@@ -1,7 +1,7 @@
 {
   "id": "peliculasflix",
   "name": "Peliculasflix",
-  "active": true,
+  "active": false,
   "adult": false,
   "language": [
     "cast",

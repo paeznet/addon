@@ -25,6 +25,7 @@ list_quality = []
 list_quality_movies = []
 list_quality_tvshow = []
 list_servers = []
+
 forced_proxy_opt = 'ProxySSL'
 
 # https://www.youporn.com/    https://www.thumbzilla.com/
@@ -207,6 +208,9 @@ def list_all_matches(item, matches_int, **AHkwargs):
                 )
             elem_json['stime'] = elem.find(class_='video-duration').get_text(strip=True) if elem.find(class_='video-duration') else ''
             elem_json['quality'] = elem.find(class_='video-best-resolution').get_text(strip=True) if elem.find(class_='video-best-resolution')  else ''
+            if "disabledPreview" in elem['class']:
+                elem_json['title'] = "This content is not available in your area"
+                elem_json['premium'] = "This content is not available in your area"
             pornstars = elem.find_all('a', href=re.compile(r"/pornstar/[a-z0-9-]+/"))
             if pornstars:
                 for x, value in enumerate(pornstars):
