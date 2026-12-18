@@ -143,11 +143,21 @@ def get_video_url(page_url, premium=False, user="", password="", video_password=
     global response
     video_urls = []
     
-    r = re.search(r'json">\["([^"]+)"]</script>\s*<script\s*src="([^"]+)', data)
-    if r and r.group(2):
+    # El JSON ofuscado sigue en <script type="application/json">["..."]</script>, pero el
+    # loader.js ya no va pegado a él: 2026-12-15 la ficha mete antes un <script> inline
+    # (el de `var source='...'`). Se busca el loader por su src y se decodifica igual.
+    r = re.search(r'json">\["([^"]+)"]</script>', data)
+    # ojo: "sdkloader/ima3.js" (ads) también contiene "loader"; el bueno es el que va en /loader...
+    loader_src = scrapertools.find_single_match(
+        data, r'<script[^>]+src="([^"]*/loader[^"]*\.js[^"]*)"')
+    if not loader_src:
+        # formato antiguo: <script type="application/json">...</script><script src="...">
+        loader_src = scrapertools.find_single_match(
+            data, r'</script>\s*<script\s*src="([^"]+)"')
+    if r and loader_src:
         # contra el dominio FINAL: si la puerta salto de voe.sx al dominio rotatorio, el `loader.js`
         # es relativo a ese dominio y no al de la url que llego.
-        url = urlparse.urljoin(pagina_final or page_url, r.group(2))
+        url = urlparse.urljoin(pagina_final or page_url, loader_src)
         response = httptools.downloadpage(url, **kwargs)
         datos = response.data
 
@@ -156,12 +166,17 @@ def get_video_url(page_url, premium=False, user="", password="", video_password=
         repl = re.search(r"(\[(?:'\W{2}'[,\]]){1,9})", datos)
 
         if repl:
-            s = voe_decode(r.group(1), repl.group(1))
+            try:
+                s = voe_decode(r.group(1), repl.group(1))
+            except Exception as error:
+                logger.error("[voe] no se pudo decodificar el json: %s" % error)
+                s = {}
             if s.get('source', ''):
                 url = s['source']
             elif s.get('direct_access_url', ''):
                 url = s['direct_access_url']
-            video_urls.append(["[Voe]", url])
+            if s:
+                video_urls.append(["[Voe]", url])
 
     video_srcs = scrapertools.find_multiple_matches(data, r"(?:mp4|hls)': '([^']+)'")
     if not video_srcs:
@@ -173,7 +188,7 @@ def get_video_url(page_url, premium=False, user="", password="", video_password=
             if url.startswith("aHR0"):
                 url = base64.b64decode(url).decode("utf-8")
             video_urls.append([" [Voe]", url])
-    else:
+    elif not video_urls:
         try:
             match = scrapertools.find_single_match(data, r"(?i)let\s[0-9a-f]+\s=\s'(.*?)'")
             dec_string = base64.b64decode(match).decode("utf-8")

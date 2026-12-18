@@ -20,6 +20,7 @@ list_quality = []
 list_quality_movies = []
 list_quality_tvshow = []
 list_servers = []
+
 forced_proxy_opt = 'ProxySSL'
 
 # https://en.joporn.net 

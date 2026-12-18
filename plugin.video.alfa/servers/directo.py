@@ -24,6 +24,7 @@ def test_video_exists(page_url):
     # (403). Aqui se separa bien y cada clave va como cabecera.
     cabeceras = {'Range': 'bytes=0-100'}
     ignore_response_code = False
+    opts = dict(kwargs)
 
     if '|' in page_url:
         page_url, resto = page_url.split('|', 1)
@@ -41,6 +42,11 @@ def test_video_exists(page_url):
 
             if clave.lower() == 'ignore_response_code':
                 ignore_response_code = (valor.lower() == 'true')
+            elif clave.lower() == 'timeout':
+                try:
+                    opts['timeout'] = int(valor)
+                except Exception:
+                    pass
             else:
                 cabeceras[clave] = valor
 
@@ -52,7 +58,7 @@ def test_video_exists(page_url):
 
         if page_url.startswith('http'):
             from core import httptools
-            response = httptools.downloadpage(page_url, headers=cabeceras, **kwargs)
+            response = httptools.downloadpage(page_url, headers=cabeceras, **opts)
 
             if not ignore_response_code and not response.sucess:
                 if response.code != 403:
@@ -61,7 +67,19 @@ def test_video_exists(page_url):
 
             else:
                 content_type = response.headers.get('Content-Type', '').split(";")[0]
-                exists = False if 'text' in content_type else True
+
+                # Hay hosts que sirven el HLS como text/plain (el player de psy, pelisserieshoy):
+                # rechazarlo por la cabecera dejaba esa fuente muerta y obligaba a un conector solo
+                # para eso. Si el CUERPO empieza por #EXTM3U es una lista de reproduccion de verdad,
+                # y eso manda sobre lo que diga el Content-Type. Medido el 2026-10-17.
+                cuerpo = response.data or b''
+
+                if isinstance(cuerpo, str):
+                    cuerpo = cuerpo.encode('utf-8', 'replace')
+
+                es_hls = cuerpo.lstrip()[:7] == b'#EXTM3U'
+
+                exists = False if ('text' in content_type and not es_hls) else True
                 reason = "El enlace no es un video (se encontró tipo %s)." % content_type if not exists else ""
 
     if not exists and not ignore_response_code:

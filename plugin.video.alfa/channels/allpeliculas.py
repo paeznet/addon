@@ -366,9 +366,9 @@ def findvideos(item):
     for video in content:
         if not "html?v=1" in video['url']:
             url = video['url']
-            if "Latino/Inglés" in video['lang']: video['lang'] = "DUAL"
+            lang = video['lang'].split(" - ")
             itemlist.append(Item(channel=item.channel, server=servertools.get_server_from_url(url), url=url, action='play', quality=video['quality'],
-                                 language=video['lang'], infoLabels=item.infoLabels))
+                                 language=get_lang(lang), infoLabels=item.infoLabels))
             # itemlist.append(Item(channel=item.channel, title='%s', url=video['url'], action='play', quality=video['quality'],
                                 # language=video['lang'], infoLabels=item.infoLabels))
     
@@ -393,16 +393,45 @@ def findvideos(item):
 
 def get_lang(lang_ids):
     langs = list()
+    if not lang_ids:
+        lang_ids = []
+    elif not isinstance(lang_ids, (list, tuple)):
+        lang_ids = [lang_ids]
 # [356, 357]
     lang_list = {
+                 "latino":"latino",
+                 "sueco":"sueco",
+                 "portugues":"portugues",
+                 "portugués":"portugues",
+                 "ingles":"ingles",
+                 "inglés":"ingles",
+                 "japones":"japones",
+                 "japonés":"japones",
+                 "frances":"frances",
+                 "francés":"frances",
+                 "italiano":"italiano",
+                 "subtitulado":"VO",
                  "356":"latino",
                  "357":"ingles",
+                 "358":"japones",
                  "58654":"japones",
                  "58655":"subtitulado",
-                 "58653":"castellano"}
+                 "58653":"castellano",
+                 "21092":"castellano",
+                 "83321":"portugues",
+                 "88113":"latino"}
     
     for lang_id in lang_ids:
-        langs.append(lang_list[str(lang_id)])
+        idioma = str(lang_id).strip()
+        if idioma in lang_list:
+            langs.append(lang_list[idioma])
+        elif idioma and not idioma.isdigit():
+            # Idioma nuevo que todavia no esta en la tabla: se conserva el nombre.
+            # unify.set_lang() se encarga de normalizarlo para los filtros.
+            langs.append(idioma)
+        else:
+            logger.info("allpeliculas: lang_id desconocido: %s" % idioma)
+            langs.append('otro')
     
     if len(langs) == 0:
         langs.append('latino')

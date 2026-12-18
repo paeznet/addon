@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 #------------------------------------------------------------
 from core import urlparse as alfa_urlparse
+import json
 import re
 
 from platformcode import config, logger
@@ -15,7 +16,7 @@ from modules import autoplay
 # IDIOMAS = {'vo': 'VO'}
 # list_language = list(IDIOMAS.values())
 list_quality = []
-list_servers = ['gounlimited']
+list_servers = ['lulustream', 'doodstream']
 
 canonical = {
              'channel': 'siska', 
@@ -28,7 +29,7 @@ canonical = {
             }
 host = canonical['host'] or canonical['host_alt'][0]
 
-#####  NETU   REVISAR FINDVIDEOS directo y patern canonical
+#####  NETU 
 
 def mainlist(item):
     logger.info()
@@ -131,14 +132,50 @@ def findvideos(item):
     logger.info()
     itemlist = []
     data = httptools.downloadpage(item.url, canonical=canonical).data
-    data = re.sub(r'\n|\r|\t|&nbsp;|<br>|\s{2,}', "", data)
     
-    patron = '<div class="playerplace">.*?'
-    patron += '<iframe src="([^"]+)"'
-    matches = re.compile(patron, re.DOTALL).findall(data)
-    for url in matches:
-        if ".xyz" not in url:
-            itemlist.append(Item(channel=item.channel, title='%s', url=url, action='play', contentTitle = item.contentTitle))
+    # Nuevo reproductor: los enlaces ya no están en un iframe, se piden por POST
+    # a /api/stream.php con el postId y el reproductor elegido (player1, player2...).
+    post_id = scrapertools.find_single_match(data, r'data-post-id="(\d+)"')
+    nonce = scrapertools.find_single_match(data, r"nonce:\s*'([0-9a-fA-F]+)'")
+    api = scrapertools.find_single_match(data, r"api:\s*'([^']+)'") or '/api/stream.php'
+    players = []
+    for player in re.findall(r'data-player=["\']([^"\']+)', data):
+        if player not in players:
+            players.append(player)
+    
+    if post_id and nonce:
+        url_api = urlparse.urljoin(item.url, api)
+        origin = '%s://%s' % (urlparse.urlparse(item.url).scheme, urlparse.urlparse(item.url).netloc)
+        for player in players or ['player1', 'player2']:
+            post = json.dumps({'postId': int(post_id), 'player': player})
+            headers = {'Content-Type': 'application/json',
+                       'X-Stream-Nonce': nonce,
+                       'Referer': item.url,
+                       'Origin': origin}
+            response = httptools.downloadpage(url_api, post=post, headers=headers,
+                                              ignore_response_code=True, canonical=canonical)
+            result = response.json or {}
+            if not result:
+                try:
+                    result = json.loads(response.data)
+                except Exception:
+                    result = {}
+            video_url = result.get('url', '')
+            if video_url:
+                video_url = urlparse.urljoin(url_api, video_url)
+                itemlist.append(Item(channel=item.channel, title='%s', url=video_url,
+                                     action='play', contentTitle=item.contentTitle))
+            nonce = result.get('nextNonce') or nonce
+    
+    # Compatibilidad con el reproductor antiguo (iframe en playerplace)
+    if not itemlist:
+        data = re.sub(r'\n|\r|\t|&nbsp;|<br>|\s{2,}', "", data)
+        matches = re.compile(r'<div class="playerplace">.*?<iframe src="([^"]+)"', re.DOTALL).findall(data)
+        for url in matches:
+            if ".xyz" not in url:
+                itemlist.append(Item(channel=item.channel, title='%s', url=url, action='play',
+                                     contentTitle=item.contentTitle))
+    
     itemlist = servertools.get_servers_itemlist(itemlist, lambda x: x.title % x.server)
     # Requerido para AutoPlay
     autoplay.start(itemlist, item)

@@ -125,7 +125,6 @@ def lista(item):
     logger.info()
     itemlist = []
     soup = create_soup(item.url)
-    logger.debug(soup)
     matches = soup.find('div', class_='videos-list').find_all('article')
     for elem in matches:
         url = elem.a['href']

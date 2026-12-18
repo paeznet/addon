@@ -6,11 +6,30 @@ if sys.version_info[0] >= 3: PY3 = True; unicode = str; unichr = chr; long = int
 
 import json
 import random
+import re
 from core import httptools
 from core import scrapertools
 from platformcode import platformtools, logger
 
 files = None
+
+
+def _normalizar_url(page_url):
+    """Los enlaces nuevos de Mega (/file/ID#KEY, /embed/ID#KEY y /folder/ID#KEY) se
+    pasan al formato antiguo (#!ID!KEY / #F!ID!KEY) que entienden megaserver y el
+    propio test_video_exists."""
+    page_url = page_url.replace('/embed#', '/#')
+
+    m = re.search(r'mega(?:\.co)?\.nz/(file|embed|folder)/([A-Za-z0-9_-]+)(?:\?[^#]*)?#([A-Za-z0-9_-]+)(\|[^#]*)?', page_url)
+    if not m:
+        return page_url
+
+    tipo, file_id, key, extra = m.groups()
+    extra = extra or ''
+    if tipo == 'folder':
+        return 'https://mega.nz/#F!%s!%s%s' % (file_id, key, extra)
+    return 'https://mega.nz/#!%s!%s%s' % (file_id, key, extra)
+
 
 def test_video_exists(page_url):
     types= "Archivo"
@@ -19,6 +38,7 @@ def test_video_exists(page_url):
     id_video = None
     get = ""
     seqno = random.randint(0, 0xFFFFFFFF)
+    page_url = _normalizar_url(page_url)
     url = page_url.split("#")[1]
     f_id = url.split("!")[1]
     id_video = None
@@ -79,7 +99,7 @@ def test_video_exists(page_url):
 
 
 def get_video_url(page_url, premium=False, user="", password="", video_password=""):
-    page_url = page_url.replace('/embed#', '/#')
+    page_url = _normalizar_url(page_url)
     logger.info("(page_url='%s')" % page_url)
     video_urls = []
     from megaserver import Client

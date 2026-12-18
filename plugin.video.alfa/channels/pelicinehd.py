@@ -20,6 +20,16 @@ from modules import autoplay
 from platformcode import config, logger
 from channelselector import get_thumb
 import base64
+from lib.alfa_assistant import is_alfa_installed
+
+# CF real: el sitio corta la conexión a clientes no-navegador. Se resuelve con el puente
+# de navegador (lib/cf_browser_bridge.py), igual que en pornxday.
+# Llamada directa desactivada: usa el enganche genérico de core/httptools.py.
+# try:
+#     from lib import cf_browser_bridge
+#     cf_browser_bridge.instalar_patch(['pelicinehd.com'])
+# except Exception:
+#     pass
 
 forced_proxy_opt = ""
 
@@ -116,7 +126,8 @@ def list_all(item):
     itemlist = list()
     
     soup = create_soup(item.url)
-    matches = soup.find_all("li", id=re.compile(r"^post-\d+"))
+    
+    matches = soup.find('div', id='movies-a').find_all("li", id=re.compile(r"^post-\d+"))
     for elem in matches:
         try:
             quality = ""

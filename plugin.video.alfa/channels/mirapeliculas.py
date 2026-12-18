@@ -20,12 +20,13 @@ list_quality = []
 
 forced_proxy_opt = 'ProxyCF'
 
+
 canonical = {
              'channel': 'mirapeliculas', 
              'host': config.get_setting("current_host", 'mirapeliculas', default=''), 
-             'host_alt': ["https://ww2.dipelis.com/"], 
-             'host_black_list': ["https://mirapeliculasde.com/"], 
-             'pattern': '<link[^>]*href="([^"]+)"[^>]*icon',
+             'host_alt': ["https://peliszz.com/"], 
+             'host_black_list': ["https://ww2.dipelis.com/", "https://mirapeliculasde.com/"], 
+             'pattern': '<link[^>]*rel="[^"]*icon[^"]*"[^>]*href="([^"]+)"',
              'set_tls': True, 'set_tls_min': False, 'retries_cloudflare': 1, 'forced_proxy_ifnot_assistant': forced_proxy_opt, 
              'CF': False, 'CF_test': False, 'alfa_s': True
             }
@@ -263,6 +264,4 @@ def findvideos(item):
                              title='[COLOR yellow]Añadir esta pelicula a la videoteca[/COLOR]', url=item.url,
                              extra="findvideos", contentTitle=item.contentTitle)) 
     return itemlist
-
-
 

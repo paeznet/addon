@@ -65,8 +65,10 @@ language = []
 url_replace = []
 
 finds = {'find': {'find_all': [{'tag': ['div'], 'class': ['pornkvideos']}]},
-         'categories':  dict([('find', [{'tag': ['div'], 'class': ['pcategories']}]), 
-                              ('find_all', [{'tag': ['div'], 'class': ['cat']}])]),
+         'categories':  dict([('find', [{'tag': ['div'], 'id': ['l_categories']}]), 
+                              ('find_all', [{'tag': ['a']}])]),
+         # 'categories':  dict([('find', [{'tag': ['div'], 'class': ['pcategories']}]), 
+                              # ('find_all', [{'tag': ['div'], 'class': ['cat']}])]),
          'search': {}, 
          'get_quality': {}, 
          'get_quality_rgx': '', 
@@ -100,7 +102,8 @@ def mainlist(item):
     itemlist.append(Item(channel=item.channel, title="Nuevas" , action="list_all", url=alfa_urlparse.build_url(host, 'upd/1/')))
     itemlist.append(Item(channel=item.channel, title="Mas Vistas" , action="list_all", url=alfa_urlparse.build_url(host, 'mpop/1/')))
     itemlist.append(Item(channel=item.channel, title="Mejor Valorada" , action="list_all", url=alfa_urlparse.build_url(host, 'vrat/1/')))
-    itemlist.append(Item(channel=item.channel, title="Categorias" , action="section", url=alfa_urlparse.build_url(host, 'pcat/'), extra="Categorias"))
+    itemlist.append(Item(channel=item.channel, title="Categorias" , action="section", url=host, extra="Categorias"))
+    # itemlist.append(Item(channel=item.channel, title="Categorias" , action="section", url=alfa_urlparse.build_url(host, 'pcat/'), extra="Categorias"))
     itemlist.append(Item(channel=item.channel, title="Buscar", action="search"))
     return itemlist
 

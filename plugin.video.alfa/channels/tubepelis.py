@@ -38,7 +38,9 @@ canonical = {
 host = canonical['host'] or canonical['host_alt'][0]
 
 timeout = 5
-kwargs = {}
+# Tubepelis rechaza (403) los User-Agent que declaran Chrome 153 o superior.
+user_agent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.7977.169 Safari/537.36'
+kwargs = {'headers': {'User-Agent': user_agent}}
 debug = config.get_setting('debug_report', default=False)
 movie_path = "pelicula/"
 tv_path = 'serie'

@@ -15,13 +15,15 @@ from lib.AlfaChannelHelper import Item, servertools, scrapertools, get_thumb, co
 from lib.alfa_assistant import is_alfa_installed
 
 
+# El reproductor nuevo rotula los idiomas como ESP/LAT/SUB; las chapas del listado, como es/mx/eng.
 IDIOMAS = {'eng': 'VOSE', "mx": "LAT", "es": "CAST",
-           'container33': 'VOSE', "container11": "LAT", "container22": "CAST"}
+           'container33': 'VOSE', "container11": "LAT", "container22": "CAST",
+           'esp': 'CAST', 'lat': 'LAT', 'sub': 'VOSE'}
 list_language = list(set(IDIOMAS.values()))
 list_quality_movies = ['HD']
 list_quality_tvshow = list_quality_movies
 list_quality = list_quality_movies
-list_servers = []
+list_servers = ['moviemaster']
 
 # cf_assistant = "force" if is_alfa_installed() else False
 cf_assistant = False
@@ -55,43 +57,42 @@ language = []
 url_replace = []
 
 finds = {'find': dict([('find', [{'tagOR': ['div'], 'id': ['archive-content']},
-                                 {'tag': ['div'], 'class': ['items']}]), 
-                       ('find_all', [{'tag': ['article'], 'id': re.compile("^post-\d+")}])]), 
-         'categories': dict([('find', [{'tag': ['nav'], 'class': ['genres']}]), 
-                             ('find_all', [{'tag': ['a']}])]),
-         'search': {'find_all': [{'tag': ['div'], 'class': ['result-item']}]}, 
+                                 {'tag': ['div'], 'class': ['yg']}]), 
+                       ('find_all', [{'tag': ['a'], 'class': ['yc']}])]), 
+         'categories': {'find_all': [{'tag': ['a'], 'href': re.compile(r'/categoria/')}]},
+         'search': {'find_all': [{'tag': ['a'], 'class': ['yc']}]}, 
          'get_language': {}, 
          'get_language_rgx': '', 
          'get_quality': {}, 
          'get_quality_rgx': '', 
          'next_page': {}, 
-         'next_page_rgx': [['\/page\/\d+', '/page/%s/']], 
-         'last_page': dict([('find', [{'tag': ['div'], 'class': ['pagination']}, 
-                                      {'tag': ['span']}]), 
-                            ('get_text', [{'tag': '', '@STRIP': True, '@TEXT': '\d*\s*de\s*(\d+)'}])]),  
+         'next_page_rgx': [[r'\/page\/\d+', '/page/%s/']], 
+         'last_page': dict([('find', [{'tag': ['nav'], 'class': ['pager']}]), 
+                            ('find_all', [{'tag': ['a'], '@POS': [-2], 
+                                           '@ARG': 'href', '@TEXT': r'(?:/|=)(\d+)'}])]), 
          'year': {}, 
          'season_episode': {}, 
-         'seasons': dict([('find', [{'tag': ['div'], 'id': ['seasons']}]), 
-                          ('find_all', [{'tag': ['div'], 'class': ['se-c']}])]),
-         'season_num': dict([('find', [{'tag': ['span'], 'class': ['se-t']}]), 
-                             ('get_text', [{'tag': '', '@STRIP': True}])]),
+         'seasons': dict([('find', [{'tag': ['nav'], 'class': ['seasons']}]), 
+                          ('find_all', [{'tag': ['a']}])]),
+         'season_num': {},
          'seasons_search_num_rgx': '', 
          'seasons_search_qty_rgx': '', 
          'season_url': host, 
          'episode_url': '%sepisodio/%s-%sx%s', 
-         'episodes': dict([('find', [{'tag': ['div'], 'id': ['seasons']}]), 
-                           ('find_all', [{'tag': ['div'], 'class': ['se-c']}])]),
+         'episodes': {'find_all': [{'tag': ['a'], 'class': ['ep']}]},
+         # 'episodes': dict([('find', [{'tag': ['div'], 'id': ['seasons']}]), 
+                           # ('find_all', [{'tag': ['div'], 'class': ['se-c']}])]),
          'episode_num': [], 
          'episode_clean': [], 
          'plot': {}, 
-         'findvideos': dict([('find', [{'tag': ['ul'], 'id': 'playeroptionsul'}]),
-                             ('find_all', [{'tag': ['li']}])]),
+         'findvideos': dict([('find', [{'tag': ['div'], 'class': ['player']}]),
+                             ('find_all', [{'tag': ['div'], 'class': ['facade']}])]),
          'title_clean': [['(?i)TV|Online|(4k-hdr)|(fullbluray)|4k| - 4k|(3d)|miniserie|\s*\(\d{4}\)', ''],
                          ['[\(|\[]\s*[\)|\]]', '']],
          'quality_clean': [['(?i)proper|unrated|directors|cut|repack|internal|real|extended|masted|docu|super|duper|amzn|uncensored|hulu', '']],
          'language_clean': [], 
          'url_replace': [], 
-         'controls': {'duplicates': [], 'min_temp': False, 'url_base64': False, 'add_video_to_videolibrary': True, 'cnt_tot': 30, 
+         'controls': {'duplicates': [], 'min_temp': False, 'url_base64': False, 'add_video_to_videolibrary': True, 'cnt_tot': 24, 
                       'get_lang': False, 'reverse': False, 'videolab_status': True, 'tmdb_extended_info': True, 'seasons_search': False, 
                       'IDIOMAS_TMDB': {0: 'es', 1: 'en', 2: 'es'}}, 
          'timeout': timeout}
@@ -169,9 +170,32 @@ def list_all(item):
     return AlfaChannel.list_all(item, matches_post=list_all_matches, **kwargs)
 
 
+def _caratula_de(elem):
+    """Carátula de una tarjeta del listado. Hay fichas sin imagen (`span.ph` de relleno)."""
+    
+    imagen = elem.find("img")
+    if not imagen:
+        return ''
+    
+    return imagen.get('data-src', '') or imagen.get('src', '')
+
+
+def _anio_de(elem):
+    """Año de la tarjeta: dentro de `span.yc-m` el primer `span` es el año y el segundo la duración."""
+    
+    metadatos = elem.find("span", class_="yc-m")
+    if not metadatos:
+        return '-'
+    
+    anio = metadatos.find("span")
+    if anio:
+        return anio.get_text(strip=True)
+    
+    return metadatos.get_text(strip=True) or '-'
+
+
 def list_all_matches(item, matches_int, **AHkwargs):
     logger.info()
-    
     matches = []
     findS = AHkwargs.get('finds', finds)
     
@@ -185,10 +209,10 @@ def list_all_matches(item, matches_int, **AHkwargs):
                 continue
             
             if item.c_type == 'search':
-                elem_json['url'] = elem.a.get('href', '')
-                elem_json['title'] = elem.img.get("alt", '').replace('VOSE', '')
-                elem_json['thumbnail'] = elem.img.get('data-src', '') or elem.img.get('src', '')
-                if elem.find("span", class_="year"): elem_json['year'] = elem.find("span", class_="year").get_text(strip=True)
+                elem_json['url'] = elem.get('href', '')
+                elem_json['title'] = elem.find("span", class_="yc-t").get_text(strip=True)
+                elem_json['thumbnail'] = _caratula_de(elem)
+                elem_json['year'] = _anio_de(elem)
                 elem_json['mediatype'] = 'tvshow' if "serie" in elem_json['url'] and not "pelicula" in elem_json['url'] else 'movie'
             
             else:
@@ -204,17 +228,13 @@ def list_all_matches(item, matches_int, **AHkwargs):
                     elem_json['mediatype'] = 'episode'
                     elem_json['title'] = "%s - %s" % (sxe, elem.find("span", class_="c").getText(strip=True))
                 else:
-                    elem_json['title'] = elem.find("div", class_="poster").img.get("alt", '')
+                    elem_json['title'] = elem.find("span", class_="yc-t").get_text(strip=True)
                 
-                elem_json['url'] = elem.find("a")['href']
+                elem_json['url'] = elem['href']
                 if not elem_json.get('mediatype'):
                     elem_json['mediatype'] = 'tvshow' if "serie" in elem_json['url'] and not "pelicula" in elem_json['url'] else 'movie'
-                elem_json['thumbnail'] = elem.find("div", class_="poster").img.get('data-src', '') \
-                                         or elem.find("div", class_="poster").img.get('src', '')
-                try:
-                    elem_json['year'] = elem.find("div", class_="data").find("span").get_text(strip=True)
-                except Exception:
-                     elem_json['year'] = '-'
+                elem_json['thumbnail'] = _caratula_de(elem)
+                elem_json['year'] = _anio_de(elem)
             
             qlty = elem.find("span", class_="quality")
             if qlty:
@@ -222,7 +242,7 @@ def list_all_matches(item, matches_int, **AHkwargs):
             langs = elem.find("div", class_="idi")
             if langs:
                 elem_json['language'] = get_languages(langs.find_all("img"))
-            plot = elem.find("div", class_=["texto", "contenido"])
+            plot = elem.find("span", class_="yc-o") or elem.find("div", class_=["texto", "contenido"])
             if plot: 
                 elem_json['plot'] = plot.get_text(strip=True)
             
@@ -245,7 +265,37 @@ def list_all_matches(item, matches_int, **AHkwargs):
 def seasons(item):
     logger.info()
     
-    return AlfaChannel.seasons(item, **kwargs)
+    # return AlfaChannel.seasons(item, **kwargs)
+    return AlfaChannel.seasons(item, matches_post=seasons_matches, **kwargs)
+
+
+def seasons_matches(item, matches_int, **AHkwargs):
+    logger.info()
+    
+    matches = []
+    findS = AHkwargs.get('finds', finds)
+    
+    for elem in matches_int:
+        elem_json = {}
+        # logger.error(elem)
+        
+        try:
+            url = elem['href']
+            elem_json['season'] = scrapertools.find_single_match(url, '-temporada-(\d+)')
+            elem_json['title'] = "Temporada %s" %elem_json['season']
+            elem_json['url'] = alfa_urlparse.urljoin(host, url)
+        
+        except Exception:
+            logger.error(elem)
+            logger.error(traceback.format_exc())
+            continue
+        
+        if not elem_json.get('url', ''): 
+            continue
+        
+        matches.append(elem_json.copy())
+        logger.info(matches, True)
+    return matches
 
 
 def episodios(item):
@@ -260,57 +310,36 @@ def episodios(item):
     
     return itemlist
 
-
-def episodesxseason(item, **AHkwargs):
+def episodesxseason(item):
     logger.info()
     
-    kwargs['matches_post_get_video_options'] = findvideos_matches
-    soup = AHkwargs.get('soup', '')
-    
-    return AlfaChannel.episodes(item, data=soup, matches_post=episodesxseason_matches, **kwargs)
+    return AlfaChannel.episodes(item, matches_post=episodesxseason_matches, **kwargs)
 
 
 def episodesxseason_matches(item, matches_int, **AHkwargs):
     logger.info()
     
     matches = []
+    kwargs['matches_post_get_video_options'] = findvideos_matches
     findS = AHkwargs.get('finds', finds)
     
-    for elem_season in matches_int:
-        item.contentSeason = item.contentSeason or 1
-        if elem_season.find("span", class_="se-t").get_text(strip=True) != str(item.contentSeason): continue
-        epi_list = elem_season.find("ul", class_="episodios")
+    for elem in matches_int:
+        elem_json = {}
+        # logger.error(elem)
         
-        if 'no hay episodios para' in str(epi_list):
-            return matches
+        try:
+            elem_json['url'] = elem.get('href', '')
+            elem_json['episode'] = elem.find('b', class_='ep-n').get_text(strip=True)
+            elem_json['thumbnail'] = elem.find("img").get('src', '')
         
-        for elem in epi_list.find_all("li"):
-            elem_json = {}
-            #logger.error(elem)
-            
-            try:
-                info = elem.find("div", class_="episodiotitle")
-                elem_json['url'] = info.a.get("href", "")
-                elem_json['season'] = item.contentSeason
-                elem_json['episode'] = 1
-                episode_data = elem.find("div", class_="numerando")
-                if episode_data:
-                    episode_data = episode_data.get_text(strip=True)
-                    match = re.search(r'\d+.*?(\d+)', episode_data)
-                    if match:
-                        elem_json['episode'] = int(match.group(1))
-                elem_json['title'] = info.a.get_text(strip=True)
-                elem_json['thumbnail'] = elem.img.get('data-src', '') or elem.img.get('src', '')
-            
-            except Exception:
-                logger.error(elem)
-                logger.error(traceback.format_exc())
-                continue
-            
-            if not elem_json.get('url', ''): 
-                continue
-            
-            matches.append(elem_json.copy())
+        except Exception:
+            logger.error(elem)
+            logger.error(traceback.format_exc())
+            continue
+        
+        if not elem_json.get('url', ''): continue
+        
+        matches.append(elem_json.copy())
     
     return matches
 
@@ -321,40 +350,129 @@ def findvideos(item):
     kwargs['matches_post_episodes'] = episodesxseason_matches
     
     return AlfaChannel.get_video_options(item, item.url, data='', matches_post=findvideos_matches, 
+                                         postprocess=findvideos_postprocess,
                                          verify_links=False, findvideos_proc=True, **kwargs)
 
 
 def findvideos_matches(item, matches_int, langs, response, **AHkwargs):
+    """El tema nuevo ya no usa el `doo_player_ajax` de DooPlay.
+
+    Cada `<div class="facade" data-embed="...">` lleva el iframe del reproductor ya escapado
+    (`&lt;iframe ... src="..." data-pass="..."&gt;`) y un `data-pass` con el pase del título. Con ese
+    pase se pide la lista de servidores (`/servers`) y se entrega la url `/video` de cada uno; el
+    conector `moviemaster` es el que sigue la redirección al master HLS. Sin el pase, `/servers`
+    contesta 401 `pass_required`.
+    """
     logger.info()
     matches = []
     
+    reproductor = None
     for elem in matches_int:
-        elem_json = {}
-        
+        reproductor = _datos_del_reproductor(elem.get('data-embed', ''), item.url)
+        if reproductor:
+            break
+    
+    if not reproductor:
+        logger.error('tubeonline: la ficha no trae reproductor con pase')
+        return matches, langs
+    
+    vistos = set()
+    for servidor in _servidores_del_reproductor(reproductor, item):
         try:
-            if "trailer" in elem["data-nume"]: continue
+            url = servidor.get('video', '')
+            if not url or url in vistos:
+                continue
+            vistos.add(url)
             
-            post = {"action": "doo_player_ajax", "post": elem["data-post"], "nume": elem["data-nume"], "type": elem["data-type"]}
-            
-            elem_json['url'] = item.url
-            if elem.img.get('src', ''):
-                flag = elem.img.get('src', '')
-                lang = scrapertools.find_single_match(flag, '/(\w+).png')
-                elem_json['language'] = IDIOMAS.get(lang, lang)
-            else:
-                lang = elem.span.get_text(strip=True)
-            kwargs['headers'] = {'Referer': item.url}
-            data = AlfaChannel.httptools.downloadpage(alfa_urlparse.build_url(host, 'wp-admin/admin-ajax.php'), post=post,**kwargs).json
-            elem_json['url'] = data["embed_url"]
+            idioma = (servidor.get('lang') or reproductor['lang'] or '').strip()
+            elem_json = {'url': url + _sufijo_de_cabeceras(), 
+                         'server': 'moviemaster',
+                         'language': [IDIOMAS.get(idioma.lower(), 'VOSE')],
+                         'quality': 'HD',
+                         'servidor': servidor.get('name', '')}
         
-        except:
-            logger.error(elem)
+        except Exception:
             logger.error(traceback.format_exc())
-
-        if not elem_json.get('url', ''): continue
+            continue
+        
         matches.append(elem_json.copy())
     
     return matches, langs
+
+
+def findvideos_postprocess(elem, new_item, item, **AHkwargs):
+    """Añade el nombre del servidor del sitio: si no, todos los enlaces se llaman igual."""
+    
+    nombre = elem.get('servidor', '')
+    if nombre:
+        new_item.title = '%s [COLOR grey]%s[/COLOR]' % (new_item.title, nombre)
+    
+    return new_item
+
+
+def _sufijo_de_cabeceras():
+    """Cabeceras que el conector `moviemaster` tiene que mandar al API.
+
+    El `/video` está atado a la web que pidió el pase: con el `Referer` de otro canal contesta
+    403 `sesión no coincide`. El conector pone las suyas por defecto y respeta las que vengan en la
+    url detrás de `|`, así que el sitio se las pasa aquí.
+    """
+    
+    return '|Referer=%s&Origin=%s' % (host, host.rstrip('/'))
+
+
+def _datos_del_reproductor(embed, pagina):
+    """Desescapa el iframe de la ficha y devuelve (url del reproductor, pase, tmdb, tipo, temporada, capítulo)."""
+    
+    if not embed:
+        return None
+    
+    iframe = embed.replace('&lt;', '<').replace('&gt;', '>').replace('&quot;', '"') \
+                  .replace('&#39;', "'").replace('&amp;', '&')
+    
+    src = scrapertools.find_single_match(iframe, r'src="([^"]+)"')
+    pass_url = scrapertools.find_single_match(iframe, r'data-pass="([^"]+)"')
+    if not src or not pass_url or 'youtube' in src:
+        return None
+    
+    coincidencia = re.search(r'/embed/(movie|tv)/(\d+)(?:/(\d+)/(\d+))?', src)
+    if not coincidencia:
+        return None
+    tipo, tmdb, temporada, capitulo = coincidencia.groups()
+    
+    return {'embed': src, 
+            'pass': alfa_urlparse.urljoin(pagina, pass_url), 
+            'api': alfa_urlparse.urljoin(src, '/').rstrip('/'), 
+            'tmdb': tmdb, 'type': tipo, 'season': temporada or '', 'episode': capitulo or '', 
+            'lang': scrapertools.find_single_match(src, r'[?&]lang=([A-Za-z]+)')}
+
+
+def _servidores_del_reproductor(reproductor, item):
+    """Pide el pase del título y, con él, la lista de servidores del API del reproductor."""
+    
+    respuesta = AlfaChannel.httptools.downloadpage(reproductor['pass'], headers={'Referer': item.url}, 
+                                                  timeout=timeout)
+    pase = (respuesta.json or {}).get('pass', '')
+    if not pase:
+        logger.error('tubeonline: el reproductor no entrega pase (%s)' % respuesta.code)
+        return []
+    
+    consulta = 'tmdb=%s&type=%s' % (reproductor['tmdb'], reproductor['type'])
+    if reproductor['type'] == 'tv':
+        consulta += '&season=%s&episode=%s' % (reproductor['season'] or 1, reproductor['episode'] or 1)
+    consulta += '&pass=' + AlfaChannel.do_quote(pase, safe='', plus=False)
+    
+    # El API comprueba el origen: con el `Referer` del embed contesta 403 `origin_mismatch`.
+    # Tiene que ir el de la ficha del canal.
+    respuesta = AlfaChannel.httptools.downloadpage('%s/servers?%s' % (reproductor['api'], consulta), 
+                                                  headers={'Referer': item.url, 
+                                                           'Accept': 'application/json'}, 
+                                                  timeout=timeout)
+    servidores = (respuesta.json or {}).get('servers') or []
+    if not servidores:
+        logger.error('tubeonline: el API no da servidores (%s)' % respuesta.code)
+    
+    return servidores
 
 
 def actualizar_titulos(item):
@@ -371,7 +489,7 @@ def search(item, texto, **AHkwargs):
     try:
         _url_query_texto = texto
         texto = AlfaChannel.do_quote(texto, '', plus=True)
-        item.url = alfa_urlparse.build_url(item.url, query=[('s', _url_query_texto)])
+        item.url = alfa_urlparse.build_url(host, 'search', query=[('q', _url_query_texto)])
         
         if texto:
             item.c_type = 'search'

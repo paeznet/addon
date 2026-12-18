@@ -20,7 +20,7 @@
         "url": "\\1"
       },
       {
-        "pattern": "(https://(?:www.|)(?:porngo|porncake|pornpapa|xxxfiles|fapguru|veryfreeporn|porntry|titshub|bigwank|mylust|mypornhere).(?:com|tv)/videos/[0-9]+/[A-z0-9-]+(?:/|))",
+        "pattern": "(https://(?:www.|)(?:porngo|porncake|pornpapa|xxxfiles|fapguru|veryfreeporn|porntry|titshub|bigwank|mylust|mypornhere).(?:com|\\w{2,4})/videos/[0-9]+/[A-z0-9-]+(?:/|))",
         "url": "\\1/"
       },
       {
@@ -28,7 +28,7 @@
         "url": "\\1"
       },
       {
-        "pattern": "(http(?:s|)://(?:www.|)(?:fuckamouth|hd-porn|freehdporn|thehdporn).(?:com|co|xyz|ru|\\w{2,4})/hdporn/[0-9]+/[A-z0-9-]+(?:/|))",
+        "pattern": "(http(?:s|)://(?:www.|)(?:fuckamouth|hd-porn|freehdporn|thehdporn).(?:com|\\w{2,4})/hdporn/[0-9]+/[A-z0-9-]+(?:/|))",
         "url": "\\1"
       },
       {
@@ -213,6 +213,10 @@
       },
       {
         "pattern": "(https://xxdbx.com/view/[0-9]+)",
+        "url": "\\1"
+      },
+      {
+        "pattern": "(https://www.wowxxx.to/videos/[A-z0-9-]+(?:/|))",
         "url": "\\1"
       },
       {

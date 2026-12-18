@@ -38,8 +38,9 @@ forced_proxy_opt = 'ProxySSL'
 canonical = {
              'channel': 'pelisplus', 
              'host': config.get_setting("current_host", 'pelisplus', default=''), 
-             'host_alt': ["https://www.pelisplushd.la/"], 
-             'host_black_list': ["https://ww3.pelisplus.to/", "https://home.pelisplus.lat/", "https://pelisplus.lat/",
+             'host_alt': ["https://ww6.pelisplushd.to/"], 
+             'host_black_list': ["https://www.pelisplushd.la/", 
+                                 "https://ww3.pelisplus.to/", "https://home.pelisplus.lat/", "https://pelisplus.lat/",
                                  "https://pelisplus.mov/", "https://pelisplus.ninja/", "https://www.pelisplus.lat/", 
                                  "https://www.pelisplus.me/", "https://pelisplushd.net/","https://pelisplushd.to/"], 
              'set_tls': True, 'set_tls_min': True, 'retries_cloudflare': 1, 'cf_assistant': False, 'forced_proxy_ifnot_assistant': forced_proxy_opt,
@@ -120,7 +121,8 @@ def list_all(item):
         if "placever.jpg" in thumb:
             thumb = elem.img['data-src']
         title = elem.p.text.strip()
-        year = scrapertools.find_single_match(title, r"(\d{4})")
+        year = scrapertools.find_single_match(title, r"\((\d{4})\)")
+        title = title.replace(" (%s)"%year, "")
         if not year:
             year = "-"
         url = urlparse.urljoin(item.url,url)

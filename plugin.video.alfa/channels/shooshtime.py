@@ -24,6 +24,7 @@ list_servers = AlfaChannelHelper.LIST_SERVERS_A
 forced_proxy_opt = 'ProxySSL'
 
 #####   Funciona con WARP
+####     Fallan fotos    re.sub(r"\d+x\d+/\d+.jpg", "preview.jpg",thumbnail)
 
 canonical = {
              'channel': 'shooshtime', 
@@ -99,7 +100,47 @@ def list_all(item):
     logger.info()
     
     
-    return AlfaChannel.list_all(item, **kwargs)
+    # return AlfaChannel.list_all(item, **kwargs)
+    return AlfaChannel.list_all(item, matches_post=list_all_matches, **kwargs)
+
+
+def list_all_matches(item, matches_int, **AHkwargs):
+    logger.info()
+    matches = []
+    
+    findS = AHkwargs.get('finds', finds)
+    
+    for elem in matches_int:
+        elem_json = {}
+        
+        try:
+            # if elem.iframe: continue
+            elem_json['url'] = elem.a.get('href', '')
+            elem_json['title'] = elem.a.get('title', '')
+            thumbnail = elem.img.get('data-src', '') or elem.img.get('src', '')
+            elem_json['thumbnail'] = re.sub(r"\d+x\d+/\d+.jpg", "preview.jpg",thumbnail)
+            elem_json['stime'] = elem.find(class_='duration').get_text(strip=True) if elem.find(class_='duration') else ''
+            
+            if elem.find('a', href=re.compile("/sites/[A-z0-9-]+(?:/|)")):
+                elem_json['canal'] = elem.find('a', href=re.compile("/sites/[A-z0-9-]+(?:/|)")).get_text(strip=True)
+            pornstars = elem.find_all('a', href=re.compile("/models/[A-z0-9-]+(?:/|)"))
+            if pornstars:
+                for x, value in enumerate(pornstars):
+                    pornstars[x] = value.get_text(strip=True)
+                elem_json['star'] = ' & '.join(pornstars)
+            
+            if elem.find('span', class_='views'):
+                elem_json['views'] = elem.find('span', class_='views').get_text(strip=True)
+        
+        except Exception:
+            logger.error(elem)
+            logger.error(traceback.format_exc())
+            continue
+        
+        if not elem_json['url']: continue
+        matches.append(elem_json.copy())
+    
+    return matches
 
 
 def findvideos(item):
@@ -117,10 +158,10 @@ def play(item):
     if not host in AlfaChannel.response.url:
         item.url = AlfaChannel.response.url
     
-    if soup.find('div', class_='tags-wrap').find_all('a', href=re.compile("/(?:pornstars|models|model|pornosztarok)/[A-z0-9-]+/")):
-        pornstars = soup.find('div', class_='tags-wrap').find_all('a', href=re.compile("/(?:pornstars|models|model|pornosztarok)/[A-z0-9-]+/"))
+    if soup.find('div', class_='video-models'):
+        pornstars = soup.find_all('a', class_='video-model-title')
         for x, value in enumerate(pornstars):
-            pornstars[x] = value.find('span', class_='text').get_text(strip=True)
+            pornstars[x] = value.get_text(strip=True)
         pornstar = ' & '.join(pornstars)
         pornstar = AlfaChannel.unify_custom('', item, {'play': pornstar})
         lista = item.contentTitle.split('[/COLOR]')
