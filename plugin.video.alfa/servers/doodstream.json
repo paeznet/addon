@@ -1,7 +1,7 @@
 {
   "active": true,
   "find_videos": {
-    "ignore_urls": [],
+    "ignore_urls": [], 
     "patterns": [
       {
         "pattern": "http(?:s|)://dood(?:stream|s|).(?:watch|to|stream|com|\\w{2,4})/(?:e|d)/([a-z0-9#]+)",

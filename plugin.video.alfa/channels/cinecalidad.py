@@ -382,7 +382,22 @@ def findvideos_matches(item, matches_int, langs, response, **AHkwargs):
                 if elem_json['url'].startswith('http'):
                     elem_json['url'] = AlfaChannel.create_soup(elem_json['url'], **kwargs).find("div", id="btn_enlace").a.get("href", "")
 
-            elem_json['server'] = elem.get_text(strip=True).lower().replace('utorrent', 'torrent')
+            # La web rotula los enlaces como "vimeos"/"videoapp". Si esos conectores
+            # existen y estan activos se usan; si no (p. ej. no hay un servidor
+            # "vimeos" y vimeos se resuelve con clipwatching), se detecta por la URL
+            # o se cae a clipwatching. Antes se usaba solo el texto y filter_servers
+            # descartaba la ficha entera.
+            server_text = elem.get_text(strip=True).lower().replace('utorrent', 'torrent')
+            server_url = servertools.get_server_from_url(elem_json['url'])
+            elem_json['server'] = server_url if server_url != 'directo' else server_text
+
+            if server_text in ('vimeos', 'videoapp'):
+                nombre = servertools.get_server_name(server_text)
+                if nombre and servertools.is_server_enabled(nombre):
+                    elem_json['server'] = nombre
+                elif elem_json['server'] in ('vimeos', 'videoapp'):
+                    elem_json['server'] = 'clipwatching'
+
             if elem_json['server'] in ["Cineplay", "Netu", "trailer", "Fembed", "dood", "Doodstream"]: continue
             if elem_json['server'] in srv_ids:
                 elem_json['server'] = srv_ids[elem_json['server']]
@@ -416,9 +431,16 @@ def play(item):
     itemlist = [item]
 
     try:
-        if not 'magnet' in item.url and not 'torrent' in item.url:
-            item.url = AlfaChannel.create_soup(item.url).find("iframe").get("src", "")
-
+        # Los conectores dedicados (videoapp/vimeos) resuelven su propia ficha;
+        # solo hay que extraer el iframe cuando el enlace cae a clipwatching o a
+        # un servidor desconocido (p. ej. videoapp.zip sin conector).
+        if item.server not in ('videoapp', 'vimeos') \
+                and not 'magnet' in item.url and not 'torrent' in item.url:
+            soup = AlfaChannel.create_soup(item.url)
+            iframe = soup.find("iframe") if soup else None
+            if iframe and iframe.get("src"):
+                item.url = iframe.get("src")
+                item.server = ''
             itemlist = servertools.get_servers_itemlist([item])
     except Exception:
         logger.error(traceback.format_exc())

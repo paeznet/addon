@@ -8,6 +8,7 @@
   "banner": "",
   "fanart": "",
   "categories": [
+    "movie",
     "tvshow"
   ],
   "force_unify": true,

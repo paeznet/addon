@@ -1,7 +1,7 @@
 {
   "id": "hentaisd",
   "name": "hentaisd",
-  "active": true,
+  "active": false,
   "adult": true,
   "language": ["*"],
   "thumbnail": "https://hentaisd.tv/temas/default/frontpage/img/logo_hentaisd.png",

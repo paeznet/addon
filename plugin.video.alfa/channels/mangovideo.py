@@ -155,7 +155,7 @@ def list_all_matches(item, matches_int, **AHkwargs):
             elem_json['thumbnail'] = elem.img.get('data-wpfc-original-src', '') or elem.img.get('data-original', '') \
                                      or elem.img.get('data-src', '') \
                                      or elem.img.get('src', '')
-            elem_json['year'] = elem.find(class_='card__q').get_text(strip=True) if elem.find(class_='card__dur') else ''
+            elem_json['year'] = elem.find(class_='card__q').get_text(strip=True) if elem.find(class_='card__q') else ''
             elem_json['stime'] = elem.find(class_='card__dur').get_text(strip=True) if elem.find(class_='card__dur') else ''
             elem_json['canal'] = elem.find('a',class_='card__tx').get_text(strip=True) if elem.find('a',class_='card__tx') else ''
             

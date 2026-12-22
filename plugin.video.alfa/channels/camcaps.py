@@ -32,8 +32,8 @@ forced_proxy_opt = 'ProxySSL'
 canonical = {
              'channel': 'camcaps', 
              'host': config.get_setting("current_host", 'camcaps', default=''), 
-             'host_alt': ["https://camcaps.to/"], 
-             'host_black_list': [], 
+             'host_alt': ["https://camcaps.tv/"], 
+             'host_black_list': ["https://camcaps.to/"], 
              'set_tls': True, 'set_tls_min': True, 'retries_cloudflare': 1, 'forced_proxy_ifnot_assistant': forced_proxy_opt, 'cf_assistant': False, 
              'CF': False, 'CF_test': False, 'alfa_s': True
             }
@@ -48,14 +48,14 @@ language = []
 url_replace = []
 
 
-finds = {'find': {'find_all': [{'tag': ['div'],  'class': ['col-sm-6']}]},
-         'categories': {'find_all': [{'tag': ['div'], 'class': ['col-md-3', 'col-md-4']}]}, 
+finds = {'find': {'find_all': [{'tag': ['article'],  'class': ['thumb']}]},
+         'categories': {'find_all': [{'tag': ['article'], 'class': ['thumb']}]}, 
          'search': {}, 
          'get_quality': {}, 
          'get_quality_rgx': '', 
          'next_page': {},
          'next_page_rgx': [['&page=\d+', '&page=%s']], 
-         'last_page': dict([('find', [{'tag': ['div', 'nav', 'ul'], 'class': ['n-pagination', 'pagination']}]), 
+         'last_page': dict([('find', [{'tag': ['div', 'nav', 'ul'], 'class': ['pages', 'pagination']}]), 
                             ('find_all', [{'tag': ['a'], '@POS': [-2], 
                                            '@ARG': 'href', '@TEXT': 'page=(\d+)'}])]), 
          'plot': {}, 
@@ -65,7 +65,7 @@ finds = {'find': {'find_all': [{'tag': ['div'],  'class': ['col-sm-6']}]},
          'quality_clean': [['(?i)proper|unrated|directors|cut|repack|internal|real|extended|masted|docu|super|duper|amzn|uncensored|hulu', '']],
          'url_replace': [], 
          'profile_labels': {
-                            'section_cantidad': dict([('find', [{'tag': ['div'], 'class':['float-right', 'pull-right']}]),
+                            'section_cantidad': dict([('find', [{'tag': ['span'], 'class':['videos-icon']}]),
                                                       ('get_text', [{'tag': '', 'strip': True, '@TEXT': '(\d+)'}])])
                             },
          'controls': {'url_base64': False, 'cnt_tot': 20, 'reverse': False, 'profile': 'default'},  ##'jump_page': True, ##Con last_page  aparecerá una línea por encima de la de control de página, permitiéndote saltar a la página que quieras
@@ -79,9 +79,9 @@ AlfaChannel = DictionaryAdultChannel(host, movie_path=movie_path, tv_path=tv_pat
 def mainlist(item):
     logger.info()
     itemlist = []
-    itemlist.append(Item(channel=item.channel, title="3dsexanime" , action="submenu", url= "https://www.3dsexanime.xyz/", chanel="3dsexanime", thumbnail= "https://www.3dsexanime.xyz/images/logo/logo.png"))
-    itemlist.append(Item(channel=item.channel, title="CamCaps" , action="submenu", url= "https://camcaps.to/", chanel="camcaps", thumbnail= "https://camcaps.to/images/logo/logo.png", cat="yes"))
-    itemlist.append(Item(channel=item.channel, title="simpvids" , action="submenu", url= "https://simpvids.com/", chanel="simpvids", thumbnail= "https://simpvids.com/images/logo/logo.png", cat="yes"))
+    itemlist.append(Item(channel=item.channel, title="CamCaps" , action="submenu", url= "https://camcaps.tv/", chanel="camcaps", thumbnail= "https://camcaps.tv/images/logo/logo.png", cat="yes"))
+    # itemlist.append(Item(channel=item.channel, title="3dsexanime" , action="submenu", url= "https://www.3dsexanime.xyz/", chanel="3dsexanime", thumbnail= "https://www.3dsexanime.xyz/images/logo/logo.png"))
+    # itemlist.append(Item(channel=item.channel, title="simpvids" , action="submenu", url= "https://simpvids.com/", chanel="simpvids", thumbnail= "https://simpvids.com/images/logo/logo.png", cat="yes"))
     # itemlist.append(Item(channel=item.channel, title="FansTube" , action="submenu", url= "https://fanstube.net/", chanel="fanstube", thumbnail = "https://i.postimg.cc/gJH23yWB/fanstube.png"))
     # itemlist.append(Item(channel=item.channel, title="LeakedBay" , action="submenu", url= "https://leakedbay.com/", chanel="leakedbay", thumbnail = "https://i.postimg.cc/qvwwDSGk/leakedbay.png"))
     ## OUT itemlist.append(Item(channel=item.channel, title="NSFWcrave" , action="submenu", url= "https://www.nsfwcrave.com/", chanel="nsfwcrave", thumbnail = "https://www.nsfwcrave.com/images/logo/logo.png", cat="yes"))
@@ -89,7 +89,7 @@ def mainlist(item):
     ## OUT  itemlist.append(Item(channel=item.channel, title="VoyeurHouse" , action="submenu", url= "https://voyeur-house.to/", chanel="voyeurhouse", thumbnail = "https://voyeur-house.to/images/logo/logo.png"))
     ## CLOUFLARE itemlist.append(Item(channel=item.channel, title="VoyeurFunHouse" , action="submenu", url= "https://www.voyeur-house.fun/", chanel="voyeurfun", thumbnail = "https://www.voyeur-house.fun/images/logo/logo.png"))
     ## OUT  itemlist.append(Item(channel=item.channel, title="VoyeurLifeHouse" , action="submenu", url= "https://www.voyeur-house.life/", chanel="voyeurlife", thumbnail = "https://www.voyeur-house.life/images/logo/logo.png"))
-    itemlist.append(Item(channel=item.channel, title="ChaturbateVideo" , action="submenu", url= "https://www.chaturbate-video.xyz/", chanel="chaturbate-video", thumbnail = "https://www.chaturbate-video.xyz/images/logo/logo.png", cat="yes"))
+    # itemlist.append(Item(channel=item.channel, title="ChaturbateVideo" , action="submenu", url= "https://www.chaturbate-video.xyz/", chanel="chaturbate-video", thumbnail = "https://www.chaturbate-video.xyz/images/logo/logo.png", cat="yes"))
 
     return itemlist
 
@@ -123,16 +123,16 @@ def mycanal(item):
     AlfaChannel.canonical.update({'channel': item.chanel, 'host': AlfaChannel.host, 'host_alt': [AlfaChannel.host]})
 
     itemlist = []
-    if "camcaps" in item.url or "chaturbate-video" in item.url or "nsfwcrave" in item.url:
+    if "camcaps" in item.url:
+        itemlist.append(Item(channel=item.channel, title="0dayporn" , action="list_all", url=alfa_urlparse.build_url(item.url, '/videos/0dayporn', query='o=mr&page=1'), chanel=item.chanel))
         itemlist.append(Item(channel=item.channel, title="Onlyfans" , action="list_all", url=alfa_urlparse.build_url(item.url, 'search/videos/onlyfans', query='o=mr&page=1'), chanel=item.chanel))
         itemlist.append(Item(channel=item.channel, title="Snapchat" , action="list_all", url=alfa_urlparse.build_url(item.url, 'search/videos/snapchat', query='o=mr&page=1'), chanel=item.chanel))
         itemlist.append(Item(channel=item.channel, title="Manyvids" , action="list_all", url=alfa_urlparse.build_url(item.url, 'search/videos/manyvids', query='o=mr&page=1'), chanel=item.chanel))
-        if "camcaps" in item.url:
-            itemlist.append(Item(channel=item.channel, title="Fansly" , action="list_all", url=alfa_urlparse.build_url(item.url, 'search/videos/fansly', query='o=mr&page=1'), chanel=item.chanel))
-            itemlist.append(Item(channel=item.channel, title="Loyalfans" , action="list_all", url=alfa_urlparse.build_url(item.url, 'search/videos/loyalfans', query='o=mr&page=1'), chanel=item.chanel))
-            itemlist.append(Item(channel=item.channel, title="Pornhub" , action="list_all", url=alfa_urlparse.build_url(item.url, 'search/videos/pornhub', query='o=mr&page=1'), chanel=item.chanel))
-            itemlist.append(Item(channel=item.channel, title="Clips4sale" , action="list_all", url=alfa_urlparse.build_url(item.url, 'search/videos/clips4sale', query='o=mr&page=1'), chanel=item.chanel))
-            itemlist.append(Item(channel=item.channel, title="Youtube" , action="list_all", url=alfa_urlparse.build_url(item.url, 'search/videos/youtube', query='o=mr&page=1'), chanel=item.chanel))
+        itemlist.append(Item(channel=item.channel, title="Fansly" , action="list_all", url=alfa_urlparse.build_url(item.url, 'search/videos/fansly', query='o=mr&page=1'), chanel=item.chanel))
+        itemlist.append(Item(channel=item.channel, title="Loyalfans" , action="list_all", url=alfa_urlparse.build_url(item.url, 'search/videos/loyalfans', query='o=mr&page=1'), chanel=item.chanel))
+        itemlist.append(Item(channel=item.channel, title="Pornhub" , action="list_all", url=alfa_urlparse.build_url(item.url, 'search/videos/pornhub', query='o=mr&page=1'), chanel=item.chanel))
+        itemlist.append(Item(channel=item.channel, title="Clips4sale" , action="list_all", url=alfa_urlparse.build_url(item.url, 'search/videos/clips4sale', query='o=mr&page=1'), chanel=item.chanel))
+        itemlist.append(Item(channel=item.channel, title="Youtube" , action="list_all", url=alfa_urlparse.build_url(item.url, 'search/videos/youtube', query='o=mr&page=1'), chanel=item.chanel))
         itemlist.append(Item(channel=item.channel, title="MFC" , action="list_all", url=alfa_urlparse.build_url(item.url, 'search/videos/mfc', query='o=mr&page=1'), chanel=item.chanel))
         itemlist.append(Item(channel=item.channel, title="Chaturbate" , action="list_all", url=alfa_urlparse.build_url(item.url, 'search/videos/chaturbate', query='o=mr&page=1'), chanel=item.chanel))
         itemlist.append(Item(channel=item.channel, title="Sextape" , action="list_all", url=alfa_urlparse.build_url(item.url, 'search/videos/sextape', query='o=mr&page=1'), chanel=item.chanel))

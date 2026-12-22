@@ -8,128 +8,144 @@ from platformcode import logger, config
 from core import urlparse
 
 kwargs = {'set_tls': True, 'set_tls_min': True, 'retries_cloudflare': 0, 'ignore_response_code': True,
-          'timeout': 5, 'cf_assistant': False,
-          # vimeos.net (el dominio nuevo de clipwatching) esta en proxy_channel_bloqued como
-          # 'ProxyWeb:croxyproxy.com'. croxyproxy devuelve la ficha reescrita sin el reproductor.
-          # En directo la ficha responde 200; se pide sin proxy ('reset' ademas borra el dominio
-          # de la lista negra).
+          'timeout': 10, 'cf_assistant': False,
+          # vimeos.net (el dominio nuevo de clipwatching) puede estar en la lista de
+          # proxy web; croxyproxy devuelve la ficha reescrita sin reproductor. Se pide
+          # sin proxy.
           'forced_proxy_opt': 'reset', 'proxy_retries': 0}
 
-_data_url = ''
+data = ''
+response = None
+_page_url = ''
 
 
-def _resolver_reto(page_url):
-    """vimeos.net sirve un HTML con un formulario (op=embed + pg_challenge) que hay que
-    POSTear para obtener la ficha real. Devuelve True si se ha resuelto el reto."""
-    global data, response
+def _host_y_referer(page_url):
+    """Devuelve el host del embed y el Referer que espera el reto de vimeos.
 
-    campos = dict(re.findall(r'name="([^"]+)"\s+value="([^"]*)"', data))
-    if 'pg_challenge' not in campos:
-        return False
-
+    Cuando el embed viene de videoapp lleva ?cf=<token>; el token indica en "ao"
+    el origen permitido (videoapp.zip) y el desafio solo se supera si el GET llega
+    con ese Referer. Sin ?cf= basta el propio dominio.
+    """
     host = httptools.obtain_domain(page_url, scheme=True)
-    response = httptools.downloadpage(page_url, post=campos, referer=page_url,
-                                      headers={'Origin': host}, **kwargs)
-    data = response.data if isinstance(response.data, str) else ''
-    return True
+    referer = host + '/' if host else ''
+
+    m = re.search(r'[?&]cf=([^&]+)', page_url)
+    if m:
+        try:
+            import base64
+            import json
+            partes = m.group(1).split('.')
+            if len(partes) > 1:
+                payload = partes[1] + '=' * (-len(partes[1]) % 4)
+                datos = json.loads(base64.urlsafe_b64decode(payload).decode('utf-8'))
+                if datos.get('ao'):
+                    referer = datos['ao'][0]
+        except Exception:
+            pass
+
+    return host, referer
 
 
-def _descargar_ficha(page_url):
-    global data, response, _data_url
+def _cargar(page_url):
+    """Descarga la ficha resolviendo el formulario oculto que sirve vimeos."""
+    global data, response, _page_url
 
-    response = httptools.downloadpage(page_url, **kwargs)
-    data = response.data if isinstance(response.data, str) else ''
-    _data_url = page_url
-    if 'pg_challenge' in data:
-        _resolver_reto(page_url)
+    host, referer = _host_y_referer(page_url)
+    response = httptools.downloadpage(page_url, headers={'Referer': referer}, **kwargs)
+    html = response.data if isinstance(response.data, str) else ''
+
+    if 'pg_challenge' in html:
+        campos = dict(re.findall(r'<input[^>]+name=["\']([^"\']+)["\'][^>]*value=["\']([^"\']*)["\']', html))
+        if campos:
+            response = httptools.downloadpage(page_url, post=campos,
+                                              headers={'Origin': host, 'Referer': page_url}, **kwargs)
+            html = response.data if isinstance(response.data, str) else ''
+
+    data = html
+    _page_url = page_url
     return data
 
 
-def _buscar_url(data):
-    if not data:
-        return ''
+def _extraer_fuente(html):
+    """Devuelve (m3u8, credencial) tanto del reproductor directo como del de videoapp."""
+    m3u = ''
+    credential = ''
 
-    # vimeos.net: VIDEOAPP pasa a la ficha "VIDAPI_CF_STREAM_RESPONSE" y el embed directo
-    # usa "xvsPlayback = XVSPlaybackGuard.create({...})".
-    url = scrapertools.find_single_match(data, r'"stream_urls"\s*:\s*\[\s*"([^"]+)"')
-    if not url:
-        url = scrapertools.find_single_match(
-            data, r'xvsPlayback\s*=\s*XVSPlaybackGuard\.create\(\s*\{.*?"url"\s*:\s*"([^"]+)"')
-    if not url:
-        url = scrapertools.find_single_match(data, r'"file"\s*:\s*"(https?://[^"]+)"')
-    if not url:
-        url = scrapertools.find_single_match(data, r'file:".*?(http[^"]+)"')
-    return url
+    m = re.search(r'xvsPlayback\s*=\s*XVSPlaybackGuard\.create\((\{.*?\})\);', html, re.S)
+    if m:
+        bloque = m.group(1)
+        m3u = scrapertools.find_single_match(bloque, r'"url"\s*:\s*"([^"]+)"')
+        credential = scrapertools.find_single_match(bloque, r'"credential"\s*:\s*"([^"]+)"')
+
+    if not m3u:
+        m3u = scrapertools.find_single_match(html, r'"stream_urls"\s*:\s*\[\s*"([^"]+)"')
+
+    if not credential:
+        credential = scrapertools.find_single_match(
+            html, r'"pgRuntimeGrant"\s*:\s*\{[^}]*"credential"\s*:\s*"([^"]+)"')
+
+    return m3u.replace('\\/', '/'), credential
 
 
-def _buscar_credencial(data):
-    """vimeos.net exige la cabecera X-XVS-Playback con el credential del grant para
-    servir el m3u8 y los segmentos (si no, responde 403 Forbidden)."""
-    if not data:
-        return ''
+def _subtitulos(html, unpacked=''):
+    subs = set()
+    for sub in re.findall(r'"url"\s*:\s*"(https?://[^"]+\.vtt[^"]*)"', html):
+        subs.add(sub)
+    if unpacked:
+        for _, sub in re.findall(r'(\[[^\]]+\])(https.*?\.vtt)', unpacked):
+            subs.add(sub)
+    return ''.join('%s\n' % sub for sub in sorted(subs))
 
-    cred = scrapertools.find_single_match(
-        data, r'xvsPlayback\s*=\s*XVSPlaybackGuard\.create\(\s*\{[^}]*?"credential"\s*:\s*"([0-9a-f]{64})"')
-    if not cred:
-        cred = scrapertools.find_single_match(
-            data, r'"pgRuntimeGrant"\s*:\s*\{[^}]*?"credential"\s*:\s*"([0-9a-f]{64})"')
-    if not cred:
-        cred = scrapertools.find_single_match(data, r'"credential"\s*:\s*"([0-9a-f]{64})"')
-    return cred
+
+def _url_con_cabeceras(m3u, host, credential=''):
+    headers = httptools.default_headers.copy()
+    headers.update({'Referer': host + '/', 'Origin': host})
+    if credential:
+        headers['X-XVS-Playback'] = credential
+    return '%s|%s' % (m3u, urlparse.urlencode(headers))
 
 
 def test_video_exists(page_url):
-    logger.info("(page_url='%s')" % page_url)
+    logger.error("(page_url='%s')" % page_url)
 
-    global data, response
+    _cargar(page_url)
 
-    _descargar_ficha(page_url)
+    if not data:
+        return False, config.get_localized_string(70292) % "ClipWatching"
     if "File Not Found" in data or "File was deleted" in data:
         return False, config.get_localized_string(70292) % "ClipWatching"
     if "Video is processing now." in data:
         return False, "Intentelo más tarde: Video procesándose"
-    if "Video authorization unavailable" in data:
-        return False, "Video no disponible"
     return True, ""
 
 
 def get_video_url(page_url, user="", password="", video_password=""):
-    logger.info("(page_url='%s')" % page_url)
+    logger.error("(page_url='%s')" % page_url)
+    global data, response
+
+    if _page_url != page_url or not data:
+        _cargar(page_url)
 
     video_urls = []
-    global data, response, _data_url
-
-    if _data_url != page_url or not data:
-        _descargar_ficha(page_url)
-    elif 'pg_challenge' in data:
-        _resolver_reto(page_url)
-
     host = httptools.obtain_domain(page_url, scheme=True)
+    html = data or ''
 
-    unpacked = ''
-    m3u = _buscar_url(data)
-    if not m3u:
+    m3u, credential = _extraer_fuente(html)
+    if m3u:
+        video_urls.append(["[clipwatching] .m3u8", _url_con_cabeceras(m3u, host, credential), 0,
+                           _subtitulos(html)])
+
+    if not video_urls:
+        # Respaldo para las fichas clasicas de clipwatching/highstream/lamovie.
         try:
-            packed = scrapertools.find_single_match(data, r"text/javascript'>(eval.*?)\s*</script>")
+            packed = scrapertools.find_single_match(html, r"text/javascript'>(eval.*?)\s*</script>")
             unpacked = jsunpack.unpack(packed)
         except Exception:
-            unpacked = scrapertools.find_single_match(data, "window.hola_player.*")
-        m3u = _buscar_url(unpacked)
+            unpacked = scrapertools.find_single_match(html, "window.hola_player.*")
 
-    if m3u:
-        cred = _buscar_credencial(data) or _buscar_credencial(unpacked)
-        headers = httptools.default_headers.copy()
-        if cred:
-            headers['X-XVS-Playback'] = cred
-        headers = "|{0}&Referer={1}/&Origin={1}".format(urlparse.urlencode(headers), host)
-
-        m3u = m3u + headers
-
-        subtitles = ''
-        vttreg = re.compile(r'(\[[^\]]+\])(https.*?\.vtt)')
-        for sub in vttreg.findall((data or '') + '\n' + (unpacked or '')):
-            subtitles += sub[1] + "\n"
-
-        video_urls.append(["[clipwatching] .m3u8", m3u, 0, subtitles])
+        m3u = scrapertools.find_single_match(unpacked or '', 'file:".*?(http[^"]+)"')
+        if m3u:
+            video_urls.append(["[clipwatching] .m3u8", _url_con_cabeceras(m3u, host), 0,
+                               _subtitulos(html, unpacked or '')])
 
     return video_urls

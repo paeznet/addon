@@ -1,7 +1,7 @@
 {
   "id": "stripchat",
   "name": "cam_stripchat",
-  "active": false,
+  "active": true,
   "adult": true,
   "language": ["*"],
   "thumbnail": "https://i.postimg.cc/zGXSGYnX/stripchat.png",
